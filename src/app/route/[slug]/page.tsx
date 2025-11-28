@@ -343,14 +343,11 @@ export default function RouteDetailPage() {
     setIsStartingHike(true);
 
     // For development on non-HTTPS, we can't get real location.
-    // So we'll simulate it. In production (HTTPS), this will be replaced
-    // with a real geolocation request.
+    // So we'll simulate it with a fixed, reliable on-land coordinate in Baku.
     const simulateLocation = () => {
-      const baseLat = 40.37; // Baku coordinates
-      const baseLon = 49.86;
       return {
-        latitude: baseLat + (Math.random() - 0.5) * 0.1,
-        longitude: baseLon + (Math.random() - 0.5) * 0.1,
+        latitude: 40.3703, // Fountain Square, Baku
+        longitude: 49.8402,
       };
     };
 
