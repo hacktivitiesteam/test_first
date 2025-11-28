@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Share2, Compass, Link as LinkIcon, Check, XCircle } from 'lucide-react';
+import { Loader2, Share2, Compass, Link as LinkIcon, Check, XCircle, AlertTriangle } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function HikeTrackingPage() {
   const params = useParams();
@@ -24,6 +25,8 @@ export default function HikeTrackingPage() {
   const [session, setSession] = useState<HikeSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [isCopied, setIsCopied] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
 
   const watchId = useRef<number | null>(null);
 
@@ -68,16 +71,22 @@ export default function HikeTrackingPage() {
     }
 
     if (navigator.geolocation && session?.userId === user.id) {
+      setLocationError(null);
       watchId.current = navigator.geolocation.watchPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
+           setLocationError(null);
           if (hikeDocRef) {
             updateDoc(hikeDocRef, { latitude, longitude });
           }
         },
         (error) => {
           console.error('Error watching position:', error);
-          toast({ variant: 'destructive', title: 'Məkan Xətası', description: 'Məkanınızı izləmək mümkün olmadı.' });
+          if (error.code === error.PERMISSION_DENIED) {
+            setLocationError("Məkan paylaşımına icazə verilmədi. Canlı izləmə üçün bu icazə vacibdir.");
+          } else {
+            setLocationError("Məkanınızı müəyyən etmək mümkün olmadı. Zəhmət olmasa, GPS siqnalınızı yoxlayın.");
+          }
         },
         {
           enableHighAccuracy: true,
@@ -170,6 +179,15 @@ export default function HikeTrackingPage() {
                 </div>
               </div>
             </div>
+            {isOwner && locationError && (
+                 <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Məkan Xətası</AlertTitle>
+                    <AlertDescription>
+                        {locationError}
+                    </AlertDescription>
+                </Alert>
+            )}
           </CardContent>
           <CardFooter className="flex flex-col gap-3">
              <Button onClick={handleShare} className="w-full">
