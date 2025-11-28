@@ -170,7 +170,29 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
             </div>
           ) : (
              <>
-             {!user && (
+             {user ? (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                            <User className="h-6 w-6" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                         <DropdownMenuItem disabled>
+                            <span className="font-semibold">{user.name} {user.surname}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => alert('Profil səhifəsi tezliklə!')}>
+                            <User className="mr-2" />
+                            <span>{t.profile}</span>
+                        </DropdownMenuItem>
+                         <DropdownMenuItem onClick={logout} className="text-red-500">
+                            <LogOut className="mr-2" />
+                            <span>{t.logout}</span>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+             ) : (
                 <div className="hidden md:flex items-center gap-2">
                      <Button asChild variant="outline">
                         <Link href="/login">
@@ -186,45 +208,27 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
                       </Button>
                 </div>
              )}
+             
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon">
-                         {user ? <User className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                         <Menu className="h-6 w-6" />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                   {user ? (
-                        <>
-                            <DropdownMenuItem disabled>
-                                <span className="font-semibold">{user.name} {user.surname}</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => alert('Profil səhifəsi tezliklə!')}>
-                                <User className="mr-2" />
-                                <span>{t.profile}</span>
-                            </DropdownMenuItem>
-                             <DropdownMenuItem onClick={logout} className="text-red-500">
-                                <LogOut className="mr-2" />
-                                <span>{t.logout}</span>
-                            </DropdownMenuItem>
-                        </>
-                    ) : (
-                        <>
-                             <DropdownMenuItem asChild className="md:hidden">
-                               <Link href="/login">
-                                    <LogIn className="mr-2" />
-                                    <span>{t.login}</span>
-                               </Link>
-                            </DropdownMenuItem>
-                             <DropdownMenuItem asChild className="md:hidden">
-                               <Link href="/signup">
-                                    <UserPlus className="mr-2" />
-                                    <span>{t.signup}</span>
-                               </Link>
-                            </DropdownMenuItem>
-                             <DropdownMenuSeparator className="md:hidden"/>
-                        </>
-                    )}
+                    <DropdownMenuItem asChild className="md:hidden">
+                       <Link href="/login">
+                            <LogIn className="mr-2" />
+                            <span>{t.login}</span>
+                       </Link>
+                    </DropdownMenuItem>
+                     <DropdownMenuItem asChild className="md:hidden">
+                       <Link href="/signup">
+                            <UserPlus className="mr-2" />
+                            <span>{t.signup}</span>
+                       </Link>
+                    </DropdownMenuItem>
+                     <DropdownMenuSeparator className="md:hidden"/>
                     
                     <DropdownMenuItem onSelect={handleContactUsClick}>
                         <Headset className="mr-2" />
