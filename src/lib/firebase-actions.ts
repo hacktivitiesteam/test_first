@@ -13,8 +13,9 @@ import {
   orderBy,
   serverTimestamp,
   Firestore,
+  GeoPoint,
 } from 'firebase/firestore';
-import type { MountainRoute, Feedback, User } from './definitions';
+import type { MountainRoute, Feedback, User, HikeSession } from './definitions';
 import { slugify } from './utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -175,4 +176,57 @@ export async function getUserByLogin(db: Firestore, login: string): Promise<User
     return { id: userDoc.id, ...userDoc.data() } as User;
 }
 
+// --- Hike Session Actions ---
+export async function createHikeSession(db: Firestore, userId: string, routeSlug: string, coords: { latitude: number; longitude: number }): Promise<string> {
+    const hikeCol = collection(db, 'hikeSessions');
+    const newSessionData: Omit<HikeSession, 'id'> = {
+        userId,
+        routeSlug,
+        startTime: serverTimestamp(),
+        latitude: coords.latitude,
+        longitude: coords.longitude
+    };
+
+    try {
+        const docRef = await addDoc(hikeCol, newSessionData);
+        return docRef.id;
+    } catch (error) {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: hikeCol.path,
+            operation: 'create',
+            requestResourceData: newSessionData,
+        }));
+        throw error;
+    }
+}
+
+export async function updateHikeLocation(db: Firestore, hikeId: string, coords: { latitude: number; longitude: number }): Promise<void> {
+    const hikeDoc = doc(db, 'hikeSessions', hikeId);
+    try {
+        await updateDoc(hikeDoc, {
+            latitude: coords.latitude,
+            longitude: coords.longitude
+        });
+    } catch (error) {
+         errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: hikeDoc.path,
+            operation: 'update',
+            requestResourceData: coords,
+        }));
+        throw error;
+    }
+}
+
+export async function deleteHikeSession(db: Firestore, hikeId: string): Promise<void> {
+    const hikeDoc = doc(db, 'hikeSessions', hikeId);
+    try {
+        await deleteDoc(hikeDoc);
+    } catch (error) {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: hikeDoc.path,
+            operation: 'delete',
+        }));
+        throw error;
+    }
+}
     

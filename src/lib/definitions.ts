@@ -57,6 +57,15 @@ export const UserSchema = z.object({
 
 export type User = z.infer<typeof UserSchema>;
 
+export type HikeSession = {
+  id: string;
+  userId: string;
+  routeSlug: string;
+  startTime: any;
+  latitude: number;
+  longitude: number;
+}
+
 
 export const TtsInputSchema = z.object({
   text: z.string().describe('The text to be converted to speech.'),

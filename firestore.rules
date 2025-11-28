@@ -6,6 +6,10 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null;
     }
+    
+    function isUser(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
 
     // Mountain Routes: Publicly readable, only admins can write
     match /mountainRoutes/{routeId} {
@@ -28,6 +32,15 @@ service cloud.firestore {
     match /users/{userId} {
        allow read, write: if false; // By default, no client can read or write user data directly.
        allow create: if true; // Allow client to create user for signup, will be secured further.
+    }
+    
+    // Hike Sessions: Users can create/update their own sessions. Publicly readable.
+    match /hikeSessions/{hikeId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && get(/databases/$(database)/documents/hikeSessions/$(hikeId)).data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && get(/databases/$(database)/documents/hikeSessions/$(hikeId)).data.userId == request.auth.uid;
     }
   }
 }

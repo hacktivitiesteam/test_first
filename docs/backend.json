@@ -68,6 +68,20 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "name", "surname", "email", "message", "createdAt"]
+    },
+    "HikeSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "HikeSession",
+      "type": "object",
+      "description": "Represents a live hiking session for a user.",
+      "properties": {
+        "userId": { "type": "string", "description": "The ID of the user who started the hike." },
+        "routeSlug": { "type": "string", "description": "The slug of the mountain route being hiked." },
+        "startTime": { "type": "string", "format": "date-time", "description": "The time the hike started." },
+        "latitude": { "type": "number", "description": "The user's last known latitude." },
+        "longitude": { "type": "number", "description": "The user's last known longitude." }
+      },
+      "required": ["userId", "routeSlug", "startTime", "latitude", "longitude"]
     }
   },
   "auth": {
@@ -101,9 +115,16 @@
           "description": "Stores feedback messages submitted by users. Write-only for users, readable by admins.",
           "params": [{ "name": "feedbackId", "description": "The unique ID of the feedback document." }]
         }
+      },
+      {
+        "path": "/hikeSessions/{hikeId}",
+        "definition": {
+            "entityName": "HikeSession",
+            "schema": { "$ref": "#/backend/entities/HikeSession" },
+            "description": "Stores live data for an active hiking session. Users can only create/update their own sessions. Publicly readable.",
+            "params": [{ "name": "hikeId", "description": "The unique ID for the hike session." }]
+        }
       }
     ]
   }
 }
-
-    

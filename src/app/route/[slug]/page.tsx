@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getMountainRouteBySlug } from '@/lib/firebase-actions';
+import { getMountainRouteBySlug, createHikeSession } from '@/lib/firebase-actions';
 import type { MountainRoute } from '@/lib/definitions';
 import { useFirestore } from '@/firebase';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Clock, Mountain, MapPin, TrendingUp, Shield, Layers, Calendar, Droplet, Bus, Building, AlertTriangle, PlayCircle, Info } from 'lucide-react';
+import { ArrowLeft, Clock, Mountain, MapPin, TrendingUp, Shield, Layers, Calendar, Droplet, Bus, Building, AlertTriangle, PlayCircle, Info, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,10 +46,13 @@ const translations = {
     guesthouse: 'Ən Yaxın Qonaq Evi',
     description: 'Təsvir',
     startHike: 'Yürüşə Başla',
+    startingHike: 'Yürüş başlayır...',
     sos: 'SOS',
     map: 'Xəritədə Bax',
     gpx: 'GPX Yüklə',
     loginPrompt: 'Bu funksiyanı istifadə etmək üçün daxil olmalısınız.',
+    locationError: 'Məkan icazəsi alınmadı. Bu funksiya üçün məkan icazəsi vacibdir.',
+    hikeStartError: 'Yürüşü başlatmaq mümkün olmadı.',
   },
   en: {
     back: 'Back to All Routes',
@@ -69,10 +72,13 @@ const translations = {
     guesthouse: 'Nearest Guesthouse',
     description: 'Description',
     startHike: 'Start Hike',
+    startingHike: 'Starting hike...',
     sos: 'SOS',
     map: 'View on Map',
     gpx: 'Download GPX',
     loginPrompt: 'You must be logged in to use this feature.',
+    locationError: 'Location permission was not granted. Location access is required for this feature.',
+    hikeStartError: 'Failed to start the hike.',
   },
   ru: {
     back: 'Назад ко всем маршрутам',
@@ -91,10 +97,13 @@ const translations = {
     guesthouse: 'Ближайший гостевой дом',
     description: 'Описание',
     startHike: 'Начать поход',
+    startingHike: 'Поход начинается...',
     sos: 'SOS',
     map: 'Посмотреть на карте',
     gpx: 'Скачать GPX',
     loginPrompt: 'Вы должны быть авторизованы, чтобы использовать эту функцию.',
+    locationError: 'Разрешение на доступ к местоположению не было получено. Для этой функции требуется доступ к местоположению.',
+    hikeStartError: 'Не удалось начать поход.',
   }
 };
 
@@ -105,6 +114,7 @@ export default function RouteDetailPage() {
   const slug = params.slug as string;
   const [route, setRoute] = useState<MountainRoute | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isStartingHike, setIsStartingHike] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
   const [lang, setLang] = useState<Lang>('az');
@@ -129,8 +139,8 @@ export default function RouteDetailPage() {
   }, []);
 
   const t = translations[lang];
-  
-  const handleProtectedAction = (action: () => void) => {
+
+  const handleStartHike = () => {
     if (!user) {
         toast({
             variant: 'destructive',
@@ -138,9 +148,34 @@ export default function RouteDetailPage() {
             description: t.loginPrompt,
         });
         router.push(`/login?redirect_url=${window.location.pathname}`);
-    } else {
-        action();
+        return;
     }
+    
+    setIsStartingHike(true);
+    
+    if (!navigator.geolocation) {
+        toast({ variant: 'destructive', title: 'Xəta', description: 'Brauzeriniz məkan funksiyasını dəstəkləmir.' });
+        setIsStartingHike(false);
+        return;
+    }
+
+    // Request location permission
+    navigator.geolocation.getCurrentPosition(async (position) => {
+        const { latitude, longitude } = position.coords;
+
+        try {
+            if (!firestore) throw new Error('Firestore not available');
+            const hikeId = await createHikeSession(firestore, user.id, slug, { latitude, longitude });
+            router.push(`/hike/${hikeId}`);
+        } catch (error) {
+             toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });
+             setIsStartingHike(false);
+        }
+
+    }, (error) => {
+        toast({ variant: 'destructive', title: 'Xəta', description: t.locationError });
+        setIsStartingHike(false);
+    });
   };
 
   useEffect(() => {
@@ -205,7 +240,7 @@ export default function RouteDetailPage() {
       <AppHeader lang={lang} setLang={setLang} />
        <Button
             className="fixed bottom-6 right-6 z-50 rounded-full h-16 w-16 bg-red-600 text-white hover:bg-red-700 shadow-lg animate-pulse"
-            onClick={() => handleProtectedAction(() => alert('SOS signal sent (simulation)!'))}
+            onClick={() => alert('SOS signal sent (simulation)!')}
             aria-label="SOS Emergency Button"
         >
             <AlertTriangle className="h-8 w-8" />
@@ -233,8 +268,9 @@ export default function RouteDetailPage() {
         </div>
 
          <div className="mb-8 flex flex-col sm:flex-row gap-4">
-            <Button size="lg" className="flex-1" onClick={() => handleProtectedAction(() => alert('Yürüş başladı (simulyasiya)!'))}>
-                <PlayCircle className="mr-2"/> {t.startHike}
+            <Button size="lg" className="flex-1" onClick={handleStartHike} disabled={isStartingHike}>
+                {isStartingHike ? <Loader2 className="mr-2 animate-spin"/> : <PlayCircle className="mr-2"/>} 
+                {isStartingHike ? t.startingHike : t.startHike}
             </Button>
          </div>
 
