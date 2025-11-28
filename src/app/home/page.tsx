@@ -196,6 +196,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const firestore = useFirestore();
+  const auth = useAuth();
   const { user: firebaseUser, isUserLoading: isFirebaseUserLoading } = useAuth();
   const [lang, setLang] = useState<'az' | 'en' | 'ru'>('az');
   const router = useRouter();
@@ -217,7 +218,6 @@ export default function HomePage() {
   
   useEffect(() => {
     if (!isFirebaseUserLoading && firebaseUser === null) {
-      const auth = useAuth();
       signInAnonymously(auth).catch((error) => {
         console.error("Anonymous sign-in failed:", error);
         toast({
@@ -227,7 +227,7 @@ export default function HomePage() {
         });
       });
     }
-  }, [firebaseUser, isFirebaseUserLoading, toast]);
+  }, [firebaseUser, isFirebaseUserLoading, toast, auth]);
 
   useEffect(() => {
     async function getRoutes() {
@@ -252,6 +252,10 @@ export default function HomePage() {
   
   const handleRouteClick = (href: string) => {
     triggerAnimation({ icon: Mountain, onAnimationEnd: () => router.push(href) });
+  };
+  
+  const handleTestEmail = () => {
+    window.location.href = 'mailto:huseynlinicat2010@gmail.com?subject=Test%20Email&body=This%20is%20a%20test%20email%20from%20Zirvə%20Yoldaşı.';
   };
 
   const t = {
@@ -293,6 +297,11 @@ export default function HomePage() {
 
         <SearchSection routes={routes} loading={loading} lang={lang} onRouteClick={handleRouteClick} />
 
+        <div className="text-center">
+            <Button onClick={handleTestEmail} variant="secondary">
+                Test E-poçtu Göndər
+            </Button>
+        </div>
       </main>
     </>
   );
