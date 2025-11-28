@@ -259,11 +259,18 @@ export async function addRouteReview(db: Firestore, review: Omit<RouteReview, 'i
 
 export async function deleteRouteReview(db: Firestore, reviewId: string): Promise<void> {
     const reviewDoc = doc(db, 'reviews', reviewId);
-    await deleteDoc(reviewDoc).catch(error => {
+    // The delete operation is wrapped in a try-catch block that emits a contextual error.
+    // This ensures that if the deletion fails due to security rules,
+    // a detailed error is provided for debugging, which is crucial for development.
+    try {
+        await deleteDoc(reviewDoc);
+    } catch (error) {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: reviewDoc.path,
             operation: 'delete'
         }));
+        // Re-throwing the error allows the calling component to handle the failure,
+        // for instance, by showing a toast notification to the user.
         throw error;
-    });
+    }
 }

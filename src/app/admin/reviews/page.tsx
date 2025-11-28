@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { getReviews } from '@/lib/firebase-actions';
+import { getReviews, deleteRouteReview } from '@/lib/firebase-actions';
 import { RouteReview } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -23,7 +23,6 @@ import { format } from 'date-fns';
 import { useFirestore } from '@/firebase';
 import { Input } from '@/components/ui/input';
 import { Star, Trash2 } from 'lucide-react';
-import { deleteRouteReview } from '@/lib/firebase-actions';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import Link from 'next/link';
 
