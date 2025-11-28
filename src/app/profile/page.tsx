@@ -9,24 +9,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, ArrowLeft } from 'lucide-react';
 import { useUser } from '@/context/user-provider';
 import { useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { updateUser } from '@/lib/firebase-actions';
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 const profileFormSchema = z.object({
   emergencyContactEmail: z.string().email({ message: "Düzgün e-poçt daxil edin"}).optional().or(z.literal('')),
-  gender: z.enum(['male', 'female', 'other'], { required_error: 'Cins seçin' }),
-  age: z.coerce.number().min(1, 'Yaş daxil edin').max(120),
-  family: z.enum(['0', '1', '2+'], { required_error: 'Ailə vəziyyəti seçin' }),
-  region: z.string().min(2, 'Region daxil edin'),
-  trips_per_year: z.coerce.number().min(0, 'Səyahət sayı mənfi ola bilməz'),
-  avg_budget_per_year: z.coerce.number().min(0, 'Büdcə mənfi ola bilməz'),
-  favorite_destination: z.string().min(2, 'İstiqamət daxil edin'),
-  vacation_type: z.string().min(2, 'İstirahət növü daxil edin'),
-  travel_interest: z.coerce.number().min(1).max(10),
+  gender: z.enum(['male', 'female', 'other'], { required_error: 'Cins seçin' }).optional(),
+  age: z.coerce.number().min(1, 'Yaş daxil edin').max(120).optional(),
+  family: z.enum(['0', '1', '2+'], { required_error: 'Ailə vəziyyəti seçin' }).optional(),
+  region: z.string().min(2, 'Region daxil edin').optional(),
+  trips_per_year: z.coerce.number().min(0, 'Səyahət sayı mənfi ola bilməz').optional(),
+  avg_budget_per_year: z.coerce.number().min(0, 'Büdcə mənfi ola bilməz').optional(),
+  favorite_destination: z.string().min(2, 'İstiqamət daxil edin').optional(),
+  vacation_type: z.string().min(2, 'İstirahət növü daxil edin').optional(),
+  travel_interest: z.coerce.number().min(1).max(10).optional(),
 });
 
 export default function ProfilePage() {
@@ -42,11 +43,11 @@ export default function ProfilePage() {
       age: user?.age,
       family: user?.family,
       region: user?.region || '',
-      trips_per_year: user?.trips_per_year || 0,
-      avg_budget_per_year: user?.avg_budget_per_year || 0,
+      trips_per_year: user?.trips_per_year || undefined,
+      avg_budget_per_year: user?.avg_budget_per_year || undefined,
       favorite_destination: user?.favorite_destination || '',
       vacation_type: user?.vacation_type || '',
-      travel_interest: user?.travel_interest || 5,
+      travel_interest: user?.travel_interest || undefined,
       emergencyContactEmail: user?.emergencyContactEmail || '',
     },
   });
@@ -58,11 +59,11 @@ export default function ProfilePage() {
             age: user.age,
             family: user.family,
             region: user.region || '',
-            trips_per_year: user.trips_per_year || 0,
-            avg_budget_per_year: user.avg_budget_per_year || 0,
+            trips_per_year: user.trips_per_year,
+            avg_budget_per_year: user.avg_budget_per_year,
             favorite_destination: user.favorite_destination || '',
             vacation_type: user.vacation_type || '',
-            travel_interest: user.travel_interest || 5,
+            travel_interest: user.travel_interest,
             emergencyContactEmail: user.emergencyContactEmail || '',
         })
     }
@@ -98,8 +99,8 @@ export default function ProfilePage() {
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-2xl">
         <CardHeader>
-          <CardTitle>Profil Məlumatları</CardTitle>
-          <CardDescription>Daha yaxşı xidmət üçün aşağıdakı məlumatları doldurmağınızı xahiş edirik.</CardDescription>
+          <CardTitle>Profilinizi İdarə Edin</CardTitle>
+          <CardDescription>Burada şəxsi məlumatlarınızı görə və yeniləyə bilərsiniz.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -235,7 +236,13 @@ export default function ProfilePage() {
                 />
               </div>
 
-              <div className="flex justify-end pt-4">
+              <div className="flex justify-between items-center pt-4">
+                 <Button variant="ghost" asChild>
+                    <Link href="/home">
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Geri
+                    </Link>
+                </Button>
                 <Button type="submit" disabled={form.formState.isSubmitting}>
                   {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                   Yadda Saxla
