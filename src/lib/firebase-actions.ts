@@ -199,7 +199,7 @@ export async function createUser(db: Firestore, userData: Partial<Omit<User, 'id
     );
 
 
-  await addDoc(usersCol, finalUserData).catch(error => {
+  await addDoc(usersCol, {...finalUserData, profileComplete: false}).catch(error => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: usersCol.path,
         operation: 'create',

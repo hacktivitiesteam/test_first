@@ -78,7 +78,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const { user, login: loginUser, isLoading } = useUser();
+  const { user, login: loginUser, isLoading: isUserLoading } = useUser();
   const firestore = useFirestore();
   const [lang, setLang] = useState<Lang>('az');
   const redirectUrl = searchParams.get('redirect_url') || '/home';
@@ -102,10 +102,10 @@ export default function LoginPage() {
   }, [lang]);
   
   useEffect(() => {
-    if (user) {
+    if (!isUserLoading && user) {
       router.replace(redirectUrl);
     }
-  }, [user, router, redirectUrl]);
+  }, [user, isUserLoading, router, redirectUrl]);
 
 
   const handleSetLang = (newLang: Lang) => {
@@ -126,7 +126,7 @@ export default function LoginPage() {
     },
   });
 
-  if (isLoading || user) {
+  if (isUserLoading || user) {
     return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
@@ -141,7 +141,7 @@ export default function LoginPage() {
           title: t.loginSuccessTitle,
           description: t.loginSuccessDesc,
         });
-        // The useEffect will handle the redirection now
+        // The useEffect will handle the redirection
       } else {
         toast({
           variant: 'destructive',
@@ -150,6 +150,7 @@ export default function LoginPage() {
         });
       }
     } catch (error) {
+      console.error(error);
       toast({
         variant: 'destructive',
         title: 'Xəta',
