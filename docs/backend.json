@@ -126,10 +126,16 @@
         "routeSlug": { "type": "string", "description": "The slug of the mountain route being hiked." },
         "startTime": { "type": "string", "format": "date-time", "description": "The time the hike started." },
         "estimatedEndTime": { "type": "string", "format": "date-time", "description": "The estimated time the hike should end, used for timeout alerts." },
-        "latitude": { "type": "number", "description": "The user's last known latitude." },
-        "longitude": { "type": "number", "description": "The user's last known longitude." }
+        "location": {
+            "type": "object",
+            "properties": {
+                "latitude": { "type": "number" },
+                "longitude": { "type": "number" }
+            },
+            "description": "The user's last known GeoPoint location."
+        }
       },
-      "required": ["userId", "routeSlug", "startTime", "latitude", "longitude", "estimatedEndTime"]
+      "required": ["userId", "routeSlug", "startTime", "location", "estimatedEndTime"]
     },
      "Feedback": {
       "$schema": "http://json-schema.org/draft-07/schema#",

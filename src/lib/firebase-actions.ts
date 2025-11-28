@@ -248,19 +248,19 @@ export async function updateUser(db: Firestore, userId: string, data: Partial<Us
 // --- Hike Session Actions ---
 export async function createHikeSession(db: Firestore, userId: string, routeSlug: string, coords: { latitude: number; longitude: number }, safetyTimeout: Date): Promise<string> {
     const hikeCol = collection(db, 'hikeSessions');
-    const newSessionData: Omit<HikeSession, 'id'> = {
+    const newSessionData = {
         userId,
         routeSlug,
         startTime: serverTimestamp(),
         estimatedEndTime: safetyTimeout,
-        latitude: coords.latitude,
-        longitude: coords.longitude
+        location: new GeoPoint(coords.latitude, coords.longitude)
     };
 
     try {
         const docRef = await addDoc(hikeCol, newSessionData);
         return docRef.id;
     } catch (error) {
+        console.error("Error creating hike session:", error);
         errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: hikeCol.path,
             operation: 'create',
@@ -274,14 +274,13 @@ export async function updateHikeLocation(db: Firestore, hikeId: string, coords: 
     const hikeDoc = doc(db, 'hikeSessions', hikeId);
     try {
         await updateDoc(hikeDoc, {
-            latitude: coords.latitude,
-            longitude: coords.longitude
+            location: new GeoPoint(coords.latitude, coords.longitude)
         });
     } catch (error) {
          errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: hikeDoc.path,
             operation: 'update',
-            requestResourceData: coords,
+            requestResourceData: { location: { latitude: coords.latitude, longitude: coords.longitude } },
         }));
         throw error;
     }

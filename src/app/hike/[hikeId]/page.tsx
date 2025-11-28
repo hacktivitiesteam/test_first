@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useFirestore, useMemoFirebase } from '@/firebase';
 import { useUser } from '@/context/user-provider';
-import { doc, onSnapshot, updateDoc, deleteDoc, DocumentReference } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, deleteDoc, DocumentReference, GeoPoint } from 'firebase/firestore';
 import type { HikeSession } from '@/lib/definitions';
 import AppHeader from '@/components/app/app-header';
 import { Button } from '@/components/ui/button';
@@ -45,7 +45,13 @@ export default function HikeTrackingPage() {
     setLoading(true);
     const unsubscribe = onSnapshot(hikeDocRef, (docSnap) => {
       if (docSnap.exists()) {
-        setSession({ id: docSnap.id, ...docSnap.data() } as HikeSession);
+        const data = docSnap.data();
+        // Convert GeoPoint to a plain object for state
+        const location = data.location instanceof GeoPoint 
+            ? { latitude: data.location.latitude, longitude: data.location.longitude }
+            : data.location;
+            
+        setSession({ id: docSnap.id, ...data, location } as HikeSession);
       } else {
         setSession(null);
         // Do not redirect here, as the user might have just ended the hike.
@@ -79,7 +85,7 @@ export default function HikeTrackingPage() {
           const { latitude, longitude } = position.coords;
            setLocationError(null);
           if (hikeDocRef) {
-            updateDoc(hikeDocRef, { latitude, longitude });
+            updateDoc(hikeDocRef, { location: new GeoPoint(latitude, longitude) });
           }
         },
         (error) => {
@@ -103,7 +109,7 @@ export default function HikeTrackingPage() {
         navigator.geolocation.clearWatch(watchId.current);
       }
     };
-  }, [hikeDocRef, user, session, toast]);
+  }, [hikeDocRef, user, session]);
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -130,7 +136,7 @@ export default function HikeTrackingPage() {
   };
   
   const mapUrl = session 
-    ? `https://www.openstreetmap.org/export/embed.html?layer=mapnik&marker=${session.latitude},${session.longitude}`
+    ? `https://www.openstreetmap.org/export/embed.html?layer=mapnik&marker=${session.location.latitude},${session.location.longitude}`
     : '';
 
 
@@ -189,7 +195,7 @@ export default function HikeTrackingPage() {
             <div className="aspect-video w-full overflow-hidden rounded-lg border">
                 {session && mapUrl ? (
                      <iframe
-                        key={mapUrl}
+                        key={hikeId}
                         width="100%"
                         height="100%"
                         frameBorder="0"
@@ -207,11 +213,11 @@ export default function HikeTrackingPage() {
               <div className="grid grid-cols-2 gap-2 text-center">
                 <div>
                   <p className="text-sm text-muted-foreground">Enlik (Latitude)</p>
-                  <p className="text-lg font-mono">{session?.latitude.toFixed(6) ?? '...'}</p>
+                  <p className="text-lg font-mono">{session?.location.latitude.toFixed(6) ?? '...'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Uzunluq (Longitude)</p>
-                  <p className="text-lg font-mono">{session?.longitude.toFixed(6) ?? '...'}</p>
+                  <p className="text-lg font-mono">{session?.location.longitude.toFixed(6) ?? '...'}</p>
                 </div>
               </div>
             </div>

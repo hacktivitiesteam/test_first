@@ -65,8 +65,10 @@ export type HikeSession = {
   routeSlug: string;
   startTime: any;
   estimatedEndTime: any;
-  latitude: number;
-  longitude: number;
+  location: {
+    latitude: number;
+    longitude: number;
+  };
 }
 
 export type RouteReview = {
