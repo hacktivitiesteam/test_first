@@ -144,6 +144,7 @@ export default function HikeTrackingPage() {
             <div className="aspect-video w-full overflow-hidden rounded-lg border">
                 {session && mapUrl ? (
                      <iframe
+                        key={mapUrl}
                         width="100%"
                         height="100%"
                         frameBorder="0"
