@@ -287,39 +287,11 @@ export async function updateHikeLocation(db: Firestore, hikeId: string, coords: 
     }
 }
 
-export async function deleteHikeSession(db: Firestore, hikeId: string): Promise<{ mailto?: string }> {
+export async function deleteHikeSession(db: Firestore, hikeId: string): Promise<void> {
   const hikeDocRef = doc(db, 'hikeSessions', hikeId);
   
   try {
-    const hikeDoc = await getDoc(hikeDocRef);
-    if (!hikeDoc.exists()) {
-      throw new Error("Yürüş sessiyası tapılmadı.");
-    }
-    
-    const hikeData = hikeDoc.data() as HikeSession;
-    
-    const userDocRef = doc(db, 'users', hikeData.userId);
-    const userDoc = await getDoc(userDocRef);
-
-    let mailtoLink: string | undefined;
-
-    if (userDoc.exists()) {
-        const userData = userDoc.data() as User;
-        
-        if (userData.emergencyContactEmail) {
-            const route = await getMountainRouteBySlug(db, hikeData.routeSlug);
-            const subject = encodeURIComponent(`Təhlükəsizlik Bildirişi: ${userData.name} yürüşü başa vurdu!`);
-            const body = encodeURIComponent(
-                `Salam,\n\n${userData.name} ${userData.surname} Zirvə Yoldaşı tətbiqi ilə başladığı "${route?.name || 'bir'}" marşrutunu təhlükəsiz şəkildə bitirdi.\n\nHörmətlə,\nZirvə Yoldaşı Komandası`
-            );
-            mailtoLink = `mailto:${userData.emergencyContactEmail}?subject=${subject}&body=${body}`;
-        }
-    }
-
     await deleteDoc(hikeDocRef);
-    
-    return { mailto: mailtoLink };
-
   } catch (error) {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: hikeDocRef.path,

@@ -116,13 +116,9 @@ export default function HikeTrackingPage() {
     if (hikeDocRef && firestore) {
       setIsEndingHike(true);
       try {
-        const { mailto } = await deleteHikeSession(firestore, hikeDocRef.id);
+        await deleteHikeSession(firestore, hikeDocRef.id);
         
         toast({ title: 'Yürüş Bitdi', description: 'Yürüş sessiyanız uğurla dayandırıldı.' });
-
-        if (mailto) {
-            window.location.href = mailto;
-        }
 
         router.push('/home');
 
@@ -173,6 +169,13 @@ export default function HikeTrackingPage() {
   return (
     <>
       <AppHeader />
+       <Button
+            className="fixed bottom-6 right-6 z-50 rounded-full h-16 w-16 bg-red-600 text-white hover:bg-red-700 shadow-lg animate-pulse"
+            onClick={() => alert('SOS signal sent (simulation)!')}
+            aria-label="SOS Emergency Button"
+        >
+            <AlertTriangle className="h-8 w-8" />
+        </Button>
       <main className="container mx-auto flex min-h-[90vh] items-center justify-center p-4">
         <Card className="w-full max-w-lg text-center shadow-lg">
           <CardHeader>

@@ -10,7 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { ArrowRight, Mountain, Compass, Search, AlertCircle, Check } from 'lucide-react';
+import { ArrowRight, Mountain, Compass, Search, AlertCircle } from 'lucide-react';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -199,7 +199,6 @@ export default function HomePage() {
   const auth = useAuth();
   const { user: firebaseUser, isUserLoading: isFirebaseUserLoading } = useAuth();
   const [lang, setLang] = useState<'az' | 'en' | 'ru'>('az');
-  const [emailSent, setEmailSent] = useState(false);
   const router = useRouter();
   const { isReadingMode, speakText } = useReadingMode();
   const { triggerAnimation } = useAnimation();
@@ -255,11 +254,6 @@ export default function HomePage() {
     triggerAnimation({ icon: Mountain, onAnimationEnd: () => router.push(href) });
   };
   
-  const handleTestEmail = () => {
-    window.location.href = 'mailto:huseynlinicat2010@gmail.com?subject=Test%20Email&body=This%20is%20a%20test%20email%20from%20Zirvə%20Yoldaşı.';
-    setEmailSent(true);
-  };
-
   const t = {
       az: { title: 'Zirvələri Kəşf Edin', subtitle: '"Zirvə Yoldaşı" ilə Azərbaycanın füsunkar dağlarına təhlükəsiz səyahət edin.', completeProfile: 'Profilinizi tamamlayın!', completeProfileDesc: 'Daha yaxşı təkliflər almaq üçün profil məlumatlarınızı doldurun.' },
       en: { title: 'Discover the Peaks', subtitle: 'Safely travel to the fascinating mountains of Azerbaijan with "Peak Pal".', completeProfile: 'Complete your profile!', completeProfileDesc: 'Fill in your profile information to get better recommendations.' },
@@ -299,18 +293,6 @@ export default function HomePage() {
 
         <SearchSection routes={routes} loading={loading} lang={lang} onRouteClick={handleRouteClick} />
 
-        <div className="text-center">
-            <Button onClick={handleTestEmail} variant="secondary" disabled={emailSent}>
-                {emailSent ? (
-                    <>
-                        <Check className="mr-2" />
-                        Göndərildi!
-                    </>
-                ) : (
-                    'Test E-poçtu Göndər'
-                )}
-            </Button>
-        </div>
       </main>
     </>
   );
