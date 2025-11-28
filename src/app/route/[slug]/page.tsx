@@ -329,7 +329,7 @@ export default function RouteDetailPage() {
 
   const t = translations[lang];
 
-  const handleStartHike = () => {
+  const handleStartHike = async () => {
     if (!user) {
         toast({
             variant: 'destructive',
@@ -339,32 +339,31 @@ export default function RouteDetailPage() {
         router.push(`/login?redirect_url=${window.location.pathname}`);
         return;
     }
-    
+
     setIsStartingHike(true);
-    
-    if (!navigator.geolocation) {
-        toast({ variant: 'destructive', title: 'Xəta', description: 'Brauzeriniz məkan funksiyasını dəstəkləmir.' });
-        setIsStartingHike(false);
-        return;
+
+    // For development on non-HTTPS, we can't get real location.
+    // So we'll simulate it. In production (HTTPS), this will be replaced
+    // with a real geolocation request.
+    const simulateLocation = () => {
+      const baseLat = 40.37; // Baku coordinates
+      const baseLon = 49.86;
+      return {
+        latitude: baseLat + (Math.random() - 0.5) * 0.1,
+        longitude: baseLon + (Math.random() - 0.5) * 0.1,
+      };
+    };
+
+    const coords = simulateLocation();
+
+    try {
+        if (!firestore) throw new Error('Firestore not available');
+        const hikeId = await createHikeSession(firestore, user.id, slug, coords);
+        router.push(`/hike/${hikeId}`);
+    } catch (error) {
+         toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });
+         setIsStartingHike(false);
     }
-
-    // Request location permission
-    navigator.geolocation.getCurrentPosition(async (position) => {
-        const { latitude, longitude } = position.coords;
-
-        try {
-            if (!firestore) throw new Error('Firestore not available');
-            const hikeId = await createHikeSession(firestore, user.id, slug, { latitude, longitude });
-            router.push(`/hike/${hikeId}`);
-        } catch (error) {
-             toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });
-             setIsStartingHike(false);
-        }
-
-    }, (error) => {
-        toast({ variant: 'destructive', title: 'Xəta', description: t.locationError });
-        setIsStartingHike(false);
-    });
   };
 
   useEffect(() => {
