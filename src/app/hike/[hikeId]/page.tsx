@@ -112,6 +112,11 @@ export default function HikeTrackingPage() {
       }
     }
   };
+  
+  const mapUrl = session 
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${session.longitude-0.005},${session.latitude-0.005},${session.longitude+0.005},${session.latitude+0.005}&layer=mapnik&marker=${session.latitude},${session.longitude}`
+    : '';
+
 
   if (loading) {
     return (
@@ -127,7 +132,7 @@ export default function HikeTrackingPage() {
     <>
       <AppHeader />
       <main className="container mx-auto flex min-h-[90vh] items-center justify-center p-4">
-        <Card className="w-full max-w-md text-center shadow-lg">
+        <Card className="w-full max-w-lg text-center shadow-lg">
           <CardHeader>
             <Compass className="mx-auto h-12 w-12 text-primary" />
             <CardTitle className="text-2xl font-bold">Canlı İzləmə</CardTitle>
@@ -136,17 +141,34 @@ export default function HikeTrackingPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-lg bg-muted p-4">
-              <p className="text-sm text-muted-foreground">Enlik (Latitude)</p>
-              <p className="text-2xl font-mono">{session?.latitude.toFixed(6) ?? '...'}</p>
+            <div className="aspect-video w-full overflow-hidden rounded-lg border">
+                {session ? (
+                     <iframe
+                        width="100%"
+                        height="100%"
+                        frameBorder="0"
+                        scrolling="no"
+                        marginHeight={0}
+                        marginWidth={0}
+                        src={mapUrl}
+                        title="Canlı Məkan Xəritəsi"
+                    ></iframe>
+                ) : (
+                    <Skeleton className='w-full h-full' />
+                )}
             </div>
-            <div className="rounded-lg bg-muted p-4">
-              <p className="text-sm text-muted-foreground">Uzunluq (Longitude)</p>
-              <p className="text-2xl font-mono">{session?.longitude.toFixed(6) ?? '...'}</p>
+             <div className="rounded-lg bg-muted p-3">
+              <div className="grid grid-cols-2 gap-2 text-center">
+                <div>
+                  <p className="text-sm text-muted-foreground">Enlik (Latitude)</p>
+                  <p className="text-lg font-mono">{session?.latitude.toFixed(6) ?? '...'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Uzunluq (Longitude)</p>
+                  <p className="text-lg font-mono">{session?.longitude.toFixed(6) ?? '...'}</p>
+                </div>
+              </div>
             </div>
-            <p className='text-xs text-muted-foreground pt-4'>
-                (Bu real-zamanlı koordinatlardır. Gələcək versiyada xəritə inteqrasiyası əlavə olunacaq.)
-            </p>
           </CardContent>
           <CardFooter className="flex flex-col gap-3">
              <Button onClick={handleShare} className="w-full">
