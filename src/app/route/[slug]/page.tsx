@@ -348,26 +348,47 @@ export default function RouteDetailPage() {
             return;
         }
         if (!route) return;
-    
+
         setIsStartingHike(true);
-    
-        try {
-            if (!firestore) throw new Error('Firestore not available');
-    
-            const avgDurationHours = parseDuration(route.duration);
-            const now = new Date();
-            // Set a generous 24-hour safety timeout in addition to the average duration
-            const safetyTimeout = new Date(now.getTime() + (avgDurationHours + 24) * 60 * 60 * 1000);
-            
-            // We pass null for coordinates initially. The hike page will handle location fetching.
-            const hikeId = await createHikeSession(firestore, user.id, slug, null, safetyTimeout);
-            
-            router.push(`/hike/${hikeId}`);
-    
-        } catch (error) {
-             toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });
-             setIsStartingHike(false);
+
+        if (!('geolocation' in navigator)) {
+            toast({ variant: 'destructive', title: 'Xəta', description: "Brauzeriniz məkan funksiyasını dəstəkləmir." });
+            setIsStartingHike(false);
+            return;
         }
+
+        // 1. Get location permission and current position directly on click
+        navigator.geolocation.getCurrentPosition(
+            async (position) => {
+                const { latitude, longitude } = position.coords;
+                const coords = { latitude, longitude };
+
+                // 2. Create session with initial coordinates
+                try {
+                    if (!firestore) throw new Error('Firestore not available');
+
+                    const avgDurationHours = parseDuration(route.duration);
+                    const now = new Date();
+                    const safetyTimeout = new Date(now.getTime() + (avgDurationHours + 24) * 60 * 60 * 1000);
+                    
+                    const hikeId = await createHikeSession(firestore, user.id, slug, coords, safetyTimeout);
+                    
+                    // 3. Redirect to the hike page
+                    router.push(`/hike/${hikeId}`);
+
+                } catch (error) {
+                    toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });
+                    setIsStartingHike(false);
+                }
+            },
+            (error) => {
+                // Handle location permission denial or other errors
+                console.error("Location error:", error);
+                toast({ variant: 'destructive', title: 'Məkan Xətası', description: t.locationError });
+                setIsStartingHike(false);
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
     };
 
   useEffect(() => {

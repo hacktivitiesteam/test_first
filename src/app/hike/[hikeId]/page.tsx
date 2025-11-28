@@ -43,10 +43,11 @@ export default function HikeTrackingPage() {
     const unsubscribe = onSnapshot(hikeDocRef, (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
+        // Handle case where location might be null initially
         const location = data.location instanceof GeoPoint
             ? { latitude: data.location.latitude, longitude: data.location.longitude }
-            : data.location || { latitude: 0, longitude: 0 }; // Provide a default if location is null
-            
+            : (data.location || { latitude: 0, longitude: 0 }); // Provide a default if location is null
+
         setSession({ id: docSnap.id, ...data, location } as HikeSession);
       } else {
         setSession(null);
@@ -62,7 +63,9 @@ export default function HikeTrackingPage() {
   }, [hikeDocRef, toast]);
 
   useEffect(() => {
-    if (!hikeDocRef || !user || (session && session.userId !== user.id)) {
+    const isOwner = session && user && session.userId === user.id;
+
+    if (!isOwner) {
         if (watchId.current !== null) {
             navigator.geolocation.clearWatch(watchId.current);
             watchId.current = null;
@@ -70,8 +73,8 @@ export default function HikeTrackingPage() {
         return;
     }
 
-    // Only start watching if the session is loaded and belongs to the user
-    if (session && session.userId === user.id && 'geolocation' in navigator) {
+    // Start watching location only if the user is the owner
+    if ('geolocation' in navigator) {
       setLocationError(null);
       watchId.current = navigator.geolocation.watchPosition(
         (position) => {
@@ -91,6 +94,8 @@ export default function HikeTrackingPage() {
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
+    } else {
+        setLocationError("Brauzeriniz məkan izləmə funksiyasını dəstəkləmir.");
     }
 
     return () => {
@@ -98,7 +103,7 @@ export default function HikeTrackingPage() {
         navigator.geolocation.clearWatch(watchId.current);
       }
     };
-  }, [hikeDocRef, user, session]); // Re-run when the session data is loaded
+  }, [hikeDocRef, user, session]); // Re-run when session or user changes
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -182,7 +187,7 @@ export default function HikeTrackingPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="aspect-video w-full overflow-hidden rounded-lg border">
-                {session && mapUrl ? (
+                {session && mapUrl && session.location?.latitude !== 0 ? (
                      <iframe
                         key={hikeId} 
                         width="100%"
@@ -196,7 +201,10 @@ export default function HikeTrackingPage() {
                     ></iframe>
                 ) : (
                     <div className='w-full h-full flex items-center justify-center bg-muted'>
-                        <Loader2 className='h-8 w-8 animate-spin text-muted-foreground' />
+                        <div className="text-center">
+                            <Loader2 className='h-8 w-8 animate-spin text-muted-foreground mb-2 mx-auto' />
+                            <p className="text-muted-foreground">Məkan təyin edilir...</p>
+                        </div>
                     </div>
                 )}
             </div>
@@ -239,5 +247,3 @@ export default function HikeTrackingPage() {
     </>
   );
 }
-
-    
