@@ -136,24 +136,16 @@ export default function ContactUs({ isOpen, onOpenChange }: ContactUsProps) {
   const { isSubmitting } = form.formState;
   const firestore = useFirestore();
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  function onSubmit(values: z.infer<typeof formSchema>) {
     if (!firestore) return;
 
-    try {
-      await addFeedback(firestore, values);
-      toast({
+    addFeedback(firestore, values);
+    toast({
         title: t.successTitle,
         description: t.successDescription,
-      });
-      onOpenChange(false);
-      form.reset();
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: t.errorTitle,
-        description: t.errorDescription,
-      });
-    }
+    });
+    onOpenChange(false);
+    form.reset();
   }
 
   return (

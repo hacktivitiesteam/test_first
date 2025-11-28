@@ -151,30 +151,29 @@ function ReviewForm({ routeSlug, lang, onReviewAdded }: { routeSlug: string, lan
     
     const t = translations[lang];
 
-    const handleSubmit = async () => {
+    const handleSubmit = () => {
         if (!user || !firestore) return;
         if (rating === 0 || !comment.trim()) {
             toast({ variant: 'destructive', title: 'Xəta', description: 'Zəhmət olmasa, reytinq verin və rəyinizi yazın.' });
             return;
         }
         setIsSubmitting(true);
-        try {
-            await addRouteReview(firestore, {
-                routeSlug,
-                userId: user.id,
-                userName: `${user.name} ${user.surname}`,
-                rating,
-                comment,
-            });
+        addRouteReview(firestore, {
+            routeSlug,
+            userId: user.id,
+            userName: `${user.name} ${user.surname}`,
+            rating,
+            comment,
+        }).then(() => {
             toast({ title: t.reviewSuccess });
             setComment('');
             setRating(0);
-            onReviewAdded(); // Callback to refresh the list
-        } catch (error) {
+            onReviewAdded();
+        }).catch(() => {
             toast({ variant: 'destructive', title: t.reviewError });
-        } finally {
+        }).finally(() => {
             setIsSubmitting(false);
-        }
+        });
     };
     
     if (!user) {
@@ -241,15 +240,16 @@ function ReviewsList({ routeSlug, lang, reviews, setReviews }: { routeSlug: stri
     }, [fetchReviews]);
 
 
-    const handleDelete = async (reviewId: string) => {
+    const handleDelete = (reviewId: string) => {
         if (!firestore) return;
-        try {
-            await deleteRouteReview(firestore, reviewId);
-            toast({ title: "Rəy silindi" });
-            fetchReviews(); // Re-fetch reviews after deletion
-        } catch (error) {
-            toast({ variant: 'destructive', title: t.deleteReviewError });
-        }
+        deleteRouteReview(firestore, reviewId)
+            .then(() => {
+                toast({ title: "Rəy silindi" });
+                fetchReviews();
+            })
+            .catch(() => {
+                toast({ variant: 'destructive', title: t.deleteReviewError });
+            });
     };
 
     if (loading) return <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />;
@@ -329,14 +329,6 @@ export default function RouteDetailPage() {
 
   const t = translations[lang];
 
-    const parseDuration = (duration: string): number => {
-        const matches = duration.match(/(\d+)/g);
-        if (!matches) return 4; // Default to 4 hours if parsing fails
-        const hours = matches.map(Number);
-        const avgHours = hours.reduce((a, b) => a + b, 0) / hours.length;
-        return avgHours;
-    };
-
     const handleStartHike = async () => {
         if (!user) {
             toast({
@@ -347,7 +339,7 @@ export default function RouteDetailPage() {
             router.push(`/login?redirect_url=${window.location.pathname}`);
             return;
         }
-        if (!route) return;
+        if (!route || !firestore) return;
 
         setIsStartingHike(true);
 
@@ -357,32 +349,20 @@ export default function RouteDetailPage() {
             return;
         }
 
-        // 1. Get location permission and current position directly on click
         navigator.geolocation.getCurrentPosition(
             async (position) => {
                 const { latitude, longitude } = position.coords;
                 const coords = { latitude, longitude };
 
-                // 2. Create session with initial coordinates
                 try {
-                    if (!firestore) throw new Error('Firestore not available');
-
-                    const avgDurationHours = parseDuration(route.duration);
-                    const now = new Date();
-                    const safetyTimeout = new Date(now.getTime() + (avgDurationHours + 24) * 60 * 60 * 1000);
-                    
-                    const hikeId = await createHikeSession(firestore, user.id, slug, coords, safetyTimeout);
-                    
-                    // 3. Redirect to the hike page
+                    const hikeId = await createHikeSession(firestore, user.id, slug, coords);
                     router.push(`/hike/${hikeId}`);
-
                 } catch (error) {
                     toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });
                     setIsStartingHike(false);
                 }
             },
             (error) => {
-                // Handle location permission denial or other errors
                 console.error("Location error:", error);
                 toast({ variant: 'destructive', title: 'Məkan Xətası', description: t.locationError });
                 setIsStartingHike(false);
@@ -414,7 +394,6 @@ export default function RouteDetailPage() {
   }
   
   const handleReviewAdded = () => {
-    // Re-fetch reviews after a new one is added
     if (!firestore || !slug) return;
     getReviewsForRoute(firestore, slug).then(setReviews);
   };

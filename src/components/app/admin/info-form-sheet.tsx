@@ -97,28 +97,28 @@ export default function InfoFormSheet({ isOpen, onOpenChange, onFormSubmit, item
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!firestore) return;
     
-    try {
-      const routeData = {
-          ...values,
-          bestSeason: values.bestSeason.split(',').map(s => s.trim()),
-      };
-      
-      await createOrUpdateMountainRoute(firestore, routeData, item?.id);
-      
-      toast({
-        title: 'Uğurlu Əməliyyat',
-        description: `Marşrut uğurla ${item ? 'yeniləndi' : 'yaradıldı'}.`,
-      });
-      onFormSubmit();
-      onOpenChange(false);
-    } catch (error) {
+    const routeData = {
+        ...values,
+        bestSeason: values.bestSeason.split(',').map(s => s.trim()),
+    };
+    
+    createOrUpdateMountainRoute(firestore, routeData, item?.id)
+      .then(() => {
+        toast({
+          title: 'Uğurlu Əməliyyat',
+          description: `Marşrut uğurla ${item ? 'yeniləndi' : 'yaradıldı'}.`,
+        });
+        onFormSubmit();
+        onOpenChange(false);
+      })
+      .catch((error) => {
         console.error(error);
-      toast({
-        variant: 'destructive',
-        title: 'Xəta',
-        description: 'Əməliyyat zamanı xəta baş verdi.',
+        toast({
+          variant: 'destructive',
+          title: 'Xəta',
+          description: 'Əməliyyat zamanı xəta baş verdi.',
+        });
       });
-    }
   }
 
 

@@ -74,18 +74,20 @@ export default function InfoDataTable() {
     setIsAlertOpen(true);
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = () => {
     if (!selectedItem || !firestore) return;
-    try {
-      await deleteMountainRoute(firestore, selectedItem.id);
-      toast({ title: 'Uğurlu', description: `'${selectedItem.name}' marşrutu silindi.` });
-      loadData();
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Xəta', description: 'Marşrutu silmək mümkün olmadı.' });
-    } finally {
-      setIsAlertOpen(false);
-      setSelectedItem(null);
-    }
+    deleteMountainRoute(firestore, selectedItem.id)
+      .then(() => {
+        toast({ title: 'Uğurlu', description: `'${selectedItem.name}' marşrutu silindi.` });
+        loadData();
+      })
+      .catch((error) => {
+        toast({ variant: 'destructive', title: 'Xəta', description: 'Marşrutu silmək mümkün olmadı.' });
+      })
+      .finally(() => {
+        setIsAlertOpen(false);
+        setSelectedItem(null);
+      });
   };
 
   const columns: ColumnDef<MountainRoute>[] = [
