@@ -9,41 +9,39 @@ import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter, SheetClose } from '@/components/ui/sheet';
-import { Country, InfoItem, InfoCategory } from '@/lib/definitions';
-import { CATEGORIES } from '@/lib/constants';
-import { createOrUpdateInfoItem } from '@/lib/firebase-actions';
+import { MountainRoute } from '@/lib/definitions';
+import { createOrUpdateMountainRoute } from '@/lib/firebase-actions';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useFirestore } from '@/firebase';
 
+const difficultyLevels = ['easy', 'medium', 'hard', 'expert'] as const;
+
 const formSchema = z.object({
-  countryId: z.string().min(1, 'Ölkə seçmək məcburidir.'),
-  category: z.string().min(1, 'Kateqoriya seçmək məcburidir.'),
-  name: z.string().optional(),
+  name: z.string().min(3, 'Ad ən azı 3 hərf olmalıdır.'),
   name_en: z.string().optional(),
   name_ru: z.string().optional(),
-  description: z.string().optional(),
+
+  description: z.string().min(10, 'Təsvir ən azı 10 hərf olmalıdır.'),
   description_en: z.string().optional(),
   description_ru: z.string().optional(),
-  imageUrl: z.string().optional(),
-  rating: z.any().optional(),
-  price: z.string().optional(),
-  phrase: z.string().optional(),
-  phrase_en: z.string().optional(),
-  phrase_ru: z.string().optional(),
-  translation: z.string().optional(),
-  language: z.string().optional(),
-  googleMapsUrl: z.string().url({ message: 'Düzgün bir URL daxil edin.' }).optional().or(z.literal('')),
-  ingredients: z.string().optional(),
-  ingredients_en: z.string().optional(),
-  ingredients_ru: z.string().optional(),
-  menu: z.string().optional(),
-  address: z.string().optional(),
-  phone: z.string().optional(),
-  entranceFee: z.string().optional(),
-  nearbyRestaurants: z.string().optional(),
-  nearbyRestaurantImageUrl: z.string().optional(),
+
+  imageUrl: z.string().url('Düzgün şəkil URL-i daxil edin.'),
+  region: z.string().min(2, 'Region adı məcburidir.'),
+
+  distance: z.coerce.number().positive('Məsafə müsbət rəqəm olmalıdır.'),
+  elevationGain: z.coerce.number().positive('Hündürlük müsbət rəqəm olmalıdır.'),
+  duration: z.string().min(3, 'Müddət məcburidir.'),
+  difficulty: z.enum(difficultyLevels),
+
+  mapUrl: z.string().url('Düzgün xəritə URL-i daxil edin.'),
+  gpxFileUrl: z.string().url('Düzgün GPX fayl URL-i daxil edin.').optional().or(z.literal('')),
+  
+  bestSeason: z.string().min(3, 'Mövsüm məlumatı məcburidir.'),
+  waterSources: z.string().optional(),
+  transportLinks: z.string().optional(),
+  nearestGuesthouse: z.string().optional(),
 });
 
 
@@ -51,139 +49,65 @@ interface InfoFormSheetProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onFormSubmit: () => void;
-  item?: InfoItem | null;
-  countries: Country[];
+  item?: MountainRoute | null;
 }
 
-const pronunciationLanguages = [
-    { value: 'az-AZ', label: 'Azərbaycanca' },
-    { value: 'tr-TR', label: 'Türkcə' },
-    { value: 'en-US', label: 'İngiliscə' },
-    { value: 'ru-RU', label: 'Rusca' },
-]
-
-export default function InfoFormSheet({ isOpen, onOpenChange, onFormSubmit, item, countries }: InfoFormSheetProps) {
+export default function InfoFormSheet({ isOpen, onOpenChange, onFormSubmit, item }: InfoFormSheetProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      countryId: '',
-      category: '',
-      name: '',
-      name_en: '',
-      name_ru: '',
-      description: '',
-      description_en: '',
-      description_ru: '',
-      imageUrl: '',
-      price: '',
-      phrase: '',
-      phrase_en: '',
-      phrase_ru: '',
-      translation: '',
-      language: '',
-      googleMapsUrl: '',
-      ingredients: '',
-      ingredients_en: '',
-      ingredients_ru: '',
-      menu: '',
-      address: '',
-      phone: '',
-      entranceFee: '',
-      nearbyRestaurants: '',
-      nearbyRestaurantImageUrl: '',
-    }
   });
   const firestore = useFirestore();
 
   useEffect(() => {
     if (isOpen) {
-      form.reset({
-        name: item?.name || '',
-        name_en: item?.name_en || '',
-        name_ru: item?.name_ru || '',
-        description: item?.description || '',
-        description_en: item?.description_en || '',
-        description_ru: item?.description_ru || '',
-        countryId: item?.countryId || '',
-        category: item?.category || '',
-        imageUrl: item?.imageUrl || '',
-        rating: item?.rating || undefined,
-        price: item?.price || '',
-        phrase: item?.phrase || '',
-        phrase_en: item?.phrase_en || '',
-        phrase_ru: item?.phrase_ru || '',
-        translation: item?.translation || '',
-        language: item?.language || '',
-        googleMapsUrl: item?.googleMapsUrl || '',
-        ingredients: item?.ingredients || '',
-        ingredients_en: item?.ingredients_en || '',
-        ingredients_ru: item?.ingredients_ru || '',
-        menu: item?.menu || '',
-        address: item?.address || '',
-        phone: item?.phone || '',
-        entranceFee: item?.entranceFee || '',
-        nearbyRestaurants: item?.nearbyRestaurants || '',
-        nearbyRestaurantImageUrl: item?.nearbyRestaurantImageUrl || '',
-      });
+      if (item) {
+        form.reset({
+          ...item,
+          bestSeason: item.bestSeason.join(', '),
+        });
+      } else {
+        form.reset({
+          name: '',
+          name_en: '',
+          name_ru: '',
+          description: '',
+          description_en: '',
+          description_ru: '',
+          imageUrl: '',
+          region: '',
+          distance: 0,
+          elevationGain: 0,
+          duration: '',
+          difficulty: 'medium',
+          mapUrl: '',
+          gpxFileUrl: '',
+          bestSeason: '',
+          waterSources: '',
+          transportLinks: '',
+          nearestGuesthouse: '',
+        });
+      }
     }
   }, [item, form, isOpen]);
 
 
   const { toast } = useToast();
   const { isSubmitting } = form.formState;
-  const selectedCategory = form.watch('category');
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!firestore) return;
     
     try {
-      const selectedCountry = countries.find(c => c.id === values.countryId);
-      if (!selectedCountry) {
-        throw new Error("Seçilmiş ölkə tapılmadı.");
-      }
-
-      let itemData: Partial<InfoItem> = {
-        countryId: values.countryId,
-        countrySlug: selectedCountry.slug,
-        category: values.category as InfoCategory,
-        name: values.name || '',
-        name_en: values.name_en || '',
-        name_ru: values.name_ru || '',
-        description: values.description || '',
-        description_en: values.description_en || '',
-        description_ru: values.description_ru || '',
-        imageUrl: values.imageUrl || '',
-        rating: values.rating ? Number(values.rating) : undefined,
-        price: values.price || '',
-        phrase: values.phrase || '',
-        phrase_en: values.phrase_en || '',
-        phrase_ru: values.phrase_ru || '',
-        translation: values.translation || '',
-        language: values.language || '',
-        googleMapsUrl: values.googleMapsUrl || '',
-        ingredients: values.ingredients || '',
-        ingredients_en: values.ingredients_en || '',
-        ingredients_ru: values.ingredients_ru || '',
-        menu: values.menu || '',
-        address: values.address || '',
-        phone: values.phone || '',
-        entranceFee: values.entranceFee || '',
-        nearbyRestaurants: values.nearbyRestaurants,
-        nearbyRestaurantImageUrl: values.nearbyRestaurantImageUrl,
+      const routeData = {
+          ...values,
+          bestSeason: values.bestSeason.split(',').map(s => s.trim()),
       };
       
-      Object.keys(itemData).forEach(key => {
-          const itemKey = key as keyof typeof itemData;
-          if (itemData[itemKey] === '' || itemData[itemKey] === undefined || itemData[itemKey] === null) {
-              delete itemData[itemKey];
-          }
-      });
-
-      await createOrUpdateInfoItem(firestore, itemData, item?.id);
+      await createOrUpdateMountainRoute(firestore, routeData, item?.id);
       
       toast({
         title: 'Uğurlu Əməliyyat',
-        description: `Məlumat uğurla ${item ? 'yeniləndi' : 'yaradıldı'}.`,
+        description: `Marşrut uğurla ${item ? 'yeniləndi' : 'yaradıldı'}.`,
       });
       onFormSubmit();
       onOpenChange(false);
@@ -197,227 +121,105 @@ export default function InfoFormSheet({ isOpen, onOpenChange, onFormSubmit, item
     }
   }
 
-  const showNameField = !['useful_words'].includes(selectedCategory || '');
-  const showDescriptionField = !['useful_words'].includes(selectedCategory || '');
-
-  const showImageField = ['hotels', 'restaurants', 'attractions', 'cuisine', 'hospitals'].includes(selectedCategory || '');
-  const showLocationFields = ['hotels', 'restaurants', 'attractions', 'hospitals'].includes(selectedCategory || '');
-  const showPhoneField = ['hospitals', 'hotels', 'restaurants'].includes(selectedCategory || '');
-  const showPriceField = ['cuisine', 'restaurants', 'hotels'].includes(selectedCategory || '');
-  const showRatingField = ['hotels', 'restaurants', 'attractions'].includes(selectedCategory || '');
-  
-  const showCuisineFields = selectedCategory === 'cuisine';
-  const showRestaurantFields = selectedCategory === 'restaurants';
-  const showHotelFields = selectedCategory === 'hotels';
-  const showAttractionFields = selectedCategory === 'attractions';
-
-  const showUsefulWordsFields = selectedCategory === 'useful_words';
-
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>{item ? 'Məlumatı Redaktə Et' : 'Yeni Məlumat Əlavə Et'}</SheetTitle>
+          <SheetTitle>{item ? 'Marşrutu Redaktə Et' : 'Yeni Marşrut Yarat'}</SheetTitle>
         </SheetHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-            <FormField
-              control={form.control}
-              name="countryId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Ölkə</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Ölkə seçin" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {countries.map(country => (
-                        <SelectItem key={country.id} value={country.id}>{country.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
+            <div className="p-4 border rounded-lg space-y-4">
+                <h3 className="font-semibold text-lg">Əsas Məlumatlar</h3>
+                <FormField control={form.control} name="name" render={({ field }) => (
+                    <FormItem><FormLabel>Marşrut Adı (AZ)</FormLabel><FormControl><Input placeholder="Qobustan Macərası" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="name_en" render={({ field }) => (
+                    <FormItem><FormLabel>Marşrut Adı (EN)</FormLabel><FormControl><Input placeholder="Gobustan Adventure" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="name_ru" render={({ field }) => (
+                    <FormItem><FormLabel>Marşrut Adı (RU)</FormLabel><FormControl><Input placeholder="Приключение в Гобустане" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="description" render={({ field }) => (
+                    <FormItem><FormLabel>Təsvir (AZ)</FormLabel><FormControl><Textarea placeholder="Marşrut haqqında ətraflı məlumat..." {...field} rows={5} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="description_en" render={({ field }) => (
+                    <FormItem><FormLabel>Təsvir (EN)</FormLabel><FormControl><Textarea placeholder="Detailed description of the route..." {...field} rows={5} /></FormControl><FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="description_ru" render={({ field }) => (
+                    <FormItem><FormLabel>Təsvir (RU)</FormLabel><FormControl><Textarea placeholder="Детальное описание маршрута..." {...field} rows={5} /></FormControl><FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="imageUrl" render={({ field }) => (
+                    <FormItem><FormLabel>Marşrut Şəkli (URL)</FormLabel><FormControl><Input placeholder="https://example.com/image.jpg" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="region" render={({ field }) => (
+                    <FormItem><FormLabel>Region</FormLabel><FormControl><Input placeholder="Quba" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+            </div>
+
+            <div className="p-4 border rounded-lg space-y-4">
+                 <h3 className="font-semibold text-lg">Texniki Göstəricilər</h3>
+                 <div className="grid grid-cols-2 gap-4">
+                    <FormField control={form.control} name="distance" render={({ field }) => (
+                        <FormItem><FormLabel>Məsafə (km)</FormLabel><FormControl><Input type="number" step="0.1" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="elevationGain" render={({ field }) => (
+                        <FormItem><FormLabel>Hündürlük (m)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                 </div>
+                 <FormField control={form.control} name="duration" render={({ field }) => (
+                    <FormItem><FormLabel>Müddət</FormLabel><FormControl><Input placeholder="5-7 saat" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="difficulty" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Çətinlik Səviyyəsi</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Səviyyə seçin" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {difficultyLevels.map(level => (
+                                    <SelectItem key={level} value={level} className="capitalize">{level}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+            </div>
             
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Kateqoriya</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Kateqoriya seçin" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {CATEGORIES.map(cat => (
-                        <SelectItem key={cat.id} value={cat.id}>{cat.name_az}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            {selectedCategory && (
-                <>
-                    {showNameField && (
-                        <div className="p-4 border rounded-lg space-y-4">
-                            <FormField control={form.control} name="name" render={({ field }) => (
-                                <FormItem><FormLabel>Başlıq (AZ)</FormLabel><FormControl><Input placeholder="Məkanın və ya məlumatın adı" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                             <FormField control={form.control} name="name_en" render={({ field }) => (
-                                <FormItem><FormLabel>Başlıq (EN)</FormLabel><FormControl><Input placeholder="Title in English" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                             <FormField control={form.control} name="name_ru" render={({ field }) => (
-                                <FormItem><FormLabel>Başlıq (RU)</FormLabel><FormControl><Input placeholder="Название на русском" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
-                    )}
-
-                    {showDescriptionField && (
-                        <div className="p-4 border rounded-lg space-y-4">
-                            <FormField control={form.control} name="description" render={({ field }) => (
-                                <FormItem><FormLabel>Məzmun (AZ)</FormLabel><FormControl><Textarea placeholder="Ətraflı məlumat..." {...field} value={field.value || ''} rows={10} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="description_en" render={({ field }) => (
-                                <FormItem><FormLabel>Məzmun (EN)</FormLabel><FormControl><Textarea placeholder="Content in English..." {...field} value={field.value || ''} rows={10} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="description_ru" render={({ field }) => (
-                                <FormItem><FormLabel>Məzmun (RU)</FormLabel><FormControl><Textarea placeholder="Содержимое на русском..." {...field} value={field.value || ''} rows={10} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
-                    )}
-                    
-                    {showImageField && (
-                        <FormField control={form.control} name="imageUrl" render={({ field }) => (
-                            <FormItem><FormLabel>Şəkil URL</FormLabel><FormControl><Input placeholder="https://example.com/image.jpg" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                    )}
-                    
-                    {showLocationFields && (
-                        <FormField control={form.control} name="googleMapsUrl" render={({ field }) => (
-                            <FormItem><FormLabel>Google Maps URL</FormLabel><FormControl><Input placeholder="https://maps.app.goo.gl/..." {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                    )}
-
-                    {showLocationFields && (
-                        <FormField control={form.control} name="address" render={({ field }) => (
-                            <FormItem><FormLabel>Ünvan</FormLabel><FormControl><Input placeholder="Məs: Bakı, Tbilisi pr. 1045" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                    )}
-
-                    {showPhoneField && (
-                        <FormField control={form.control} name="phone" render={({ field }) => (
-                            <FormItem><FormLabel>Telefon</FormLabel><FormControl><Input placeholder="+994 12 430 00 00" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                    )}
-
-                    {showPriceField && (
-                        <FormField control={form.control} name="price" render={({ field }) => (
-                            <FormItem><FormLabel>Qiymət</FormLabel><FormControl><Input placeholder="$$ - $$$" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                    )}
-
-                    {showRatingField && (
-                        <FormField control={form.control} name="rating" render={({ field }) => (
-                            <FormItem><FormLabel>Reytinq (0-5)</FormLabel><FormControl><Input type="number" step="0.1" min="0" max="5" placeholder="4.5" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                    )}
-
-                    {(showRestaurantFields || showHotelFields) && (
-                        <FormField control={form.control} name="menu" render={({ field }) => (
-                            <FormItem><FormLabel>Menyu (Link və ya Məzmun)</FormLabel><FormControl><Textarea placeholder="https://example.com/menu.pdf və ya menyu məzmunu" {...field} value={field.value || ''} rows={3} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                    )}
-
-                    {showCuisineFields && (
-                        <div className="p-4 border rounded-lg space-y-4">
-                            <FormField control={form.control} name="ingredients" render={({ field }) => (
-                                <FormItem><FormLabel>İnqrediyentlər (AZ)</FormLabel><FormControl><Textarea placeholder="Yeməyin tərkibi..." {...field} value={field.value || ''} rows={3} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                             <FormField control={form.control} name="ingredients_en" render={({ field }) => (
-                                <FormItem><FormLabel>İnqrediyentlər (EN)</FormLabel><FormControl><Textarea placeholder="Ingredients in English..." {...field} value={field.value || ''} rows={3} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                             <FormField control={form.control} name="ingredients_ru" render={({ field }) => (
-                                <FormItem><FormLabel>İnqrediyentlər (RU)</FormLabel><FormControl><Textarea placeholder="Ингредиенты на русском..." {...field} value={field.value || ''} rows={3} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
-                    )}
-                    
-                     {(showAttractionFields || showHotelFields) && (
-                        <div className='p-4 border rounded-lg space-y-4'>
-                            <h4 className='font-medium text-center'>Yaxınlıqdakı Restoran Məlumatları</h4>
-                            <FormDescription>
-                                Bu məkanı ziyarət edənlərə yaxınlıqdakı bir restoranı tövsiyə edin. Sistem restoranı adına görə tapacaq.
-                            </FormDescription>
-                            <FormField control={form.control} name="nearbyRestaurants" render={({ field }) => (
-                                <FormItem><FormLabel>Restoranın Adı</FormLabel><FormControl><Input placeholder="Sistemdəki restoranın dəqiq adı" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                             <FormField control={form.control} name="nearbyRestaurantImageUrl" render={({ field }) => (
-                                <FormItem><FormLabel>Restoran Şəkli (URL)</FormLabel><FormControl><Input placeholder="https://example.com/image.jpg" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
-                    )}
-
-                    {showUsefulWordsFields && (
-                         <div className="p-4 border rounded-lg space-y-4">
-                            <FormField control={form.control} name="phrase" render={({ field }) => (
-                                <FormItem><FormLabel>İfadə (AZ)</FormLabel><FormControl><Input placeholder="Məs: Salam" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                             <FormField control={form.control} name="phrase_en" render={({ field }) => (
-                                <FormItem><FormLabel>İfadə (EN)</FormLabel><FormControl><Input placeholder="Məs: Hello" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                              <FormField control={form.control} name="phrase_ru" render={({ field }) => (
-                                <FormItem><FormLabel>İfadə (RU)</FormLabel><FormControl><Input placeholder="Məs: Привет" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="translation" render={({ field }) => (
-                                <FormItem><FormLabel>Tələffüz Ediləcək Söz</FormLabel><FormControl><Input placeholder="Tələffüz üçün söz (məs: Privet)" {...field} value={field.value || ''} /></FormControl><FormMessage><FormDescription>Buraya daxil etdiyiniz söz seçilmiş tələffüz dilində səsləndiriləcək.</FormDescription></FormMessage></FormItem>
-                            )} />
-                            <FormField
-                              control={form.control}
-                              name="language"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Tələffüz dili</FormLabel>
-                                  <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl>
-                                      <SelectTrigger>
-                                        <SelectValue placeholder="Dil seçin" />
-                                      </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                      {pronunciationLanguages.map(lang => (
-                                        <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                        </div>
-                    )}
-                    
-                </>
-            )}
+            <div className="p-4 border rounded-lg space-y-4">
+                <h3 className="font-semibold text-lg">Naviqasiya və Logistika</h3>
+                <FormField control={form.control} name="mapUrl" render={({ field }) => (
+                    <FormItem><FormLabel>Xəritə URL</FormLabel><FormControl><Input placeholder="https://maps.app.goo.gl/..." {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="gpxFileUrl" render={({ field }) => (
+                    <FormItem><FormLabel>GPX Fayl URL (Optional)</FormLabel><FormControl><Input placeholder="https://example.com/route.gpx" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="bestSeason" render={({ field }) => (
+                    <FormItem><FormLabel>Ən Yaxşı Mövsüm</FormLabel><FormControl><Input placeholder="May, İyun, Sentyabr" {...field} /></FormControl><FormDescription>Ayları vergüllə ayırın.</FormDescription><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="waterSources" render={({ field }) => (
+                    <FormItem><FormLabel>Su Mənbələri</FormLabel><FormControl><Textarea placeholder="Marşrut üzrə su mənbələri haqqında məlumat..." {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="transportLinks" render={({ field }) => (
+                    <FormItem><FormLabel>Nəqliyyat Əlaqələri</FormLabel><FormControl><Textarea placeholder="Əraziyə ictimai nəqliyyat və ya taksi məlumatları..." {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="nearestGuesthouse" render={({ field }) => (
+                    <FormItem><FormLabel>Ən Yaxın Qonaq Evi</FormLabel><FormControl><Input placeholder="Qonaq evinin adı və ya əlaqə məlumatı" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+            </div>
 
             <SheetFooter className="pt-4">
               <SheetClose asChild>
                 <Button type="button" variant="outline">Ləğv et</Button>
               </SheetClose>
-              <Button type="submit" disabled={isSubmitting || !selectedCategory}>
+              <Button type="submit" disabled={isSubmitting}>
                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {item ? 'Yenilə' : 'Əlavə Et'}
+                {item ? 'Yenilə' : 'Yarat'}
               </Button>
             </SheetFooter>
           </form>

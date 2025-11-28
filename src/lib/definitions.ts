@@ -1,58 +1,41 @@
 'use client';
 import { z } from 'zod';
 
-export type Country = {
+export type MountainRoute = {
   id: string;
+  slug: string;
   name: string;
   name_en?: string;
   name_ru?: string;
-  slug: string;
+  
+  description: string;
+  description_en?: string;
+  description_ru?: string;
+
   imageUrl: string;
-  description: string;
-  description_en?: string;
-  description_ru?: string;
+  
+  // Key metrics
+  distance: number; // in kilometers
+  elevationGain: number; // in meters
+  duration: string; // e.g., "5-7 hours"
+  difficulty: 'easy' | 'medium' | 'hard' | 'expert';
+
+  // Location and map
+  region: string; // e.g., "Quba", "İsmayıllı"
+  mapUrl: string; // Google Maps or other interactive map link
+  gpxFileUrl?: string; // Optional link to a GPX file for GPS devices
+
+  // Safety & Logistics
+  bestSeason: string[]; // e.g., ["May", "June", "September"]
+  waterSources: string; // Description of water availability
+  transportLinks: string;
+  nearestGuesthouse: string;
+  
+  // Community & Engagement
+  rating?: number; // Average rating from 1 to 5
+  hazards?: { description: string; reportedBy: string; date: any }[]; // Community-reported hazards
 };
 
-export type InfoCategory = 'hotels' | 'restaurants' | 'attractions' | 'essentials' | 'culture' | 'useful_words' | 'cuisine' | 'hospitals';
-
-export type InfoItem = {
-  id: string;
-  countryId: string;
-  countrySlug: string;
-  category: InfoCategory;
-  
-  name: string; 
-  name_en?: string;
-  name_ru?: string;
-  
-  description: string;
-  description_en?: string;
-  description_ru?: string;
-
-  imageUrl?: string;
-  rating?: number;
-  price?: string;
-
-  phrase?: string; 
-  phrase_en?: string;
-  phrase_ru?: string;
-  translation?: string; 
-  language?: string; 
-  
-  googleMapsUrl?: string;
-  
-  ingredients?: string; 
-  ingredients_en?: string;
-  ingredients_ru?: string;
-  
-  menu?: string; 
-  address?: string; 
-  phone?: string; 
-  entranceFee?: string; 
-
-  nearbyRestaurants?: string; 
-  nearbyRestaurantImageUrl?: string;
-};
 
 export type Reservation = {
   id: string;

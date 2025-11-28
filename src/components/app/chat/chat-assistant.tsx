@@ -29,23 +29,23 @@ export default function ChatAssistant() {
 
     const translations = {
         az: {
-            title: 'AI Köməkçi',
-            greeting: 'Salam! Mən sizin səyahət köməkçinizəm. Səyahətinizlə bağlı hər hansı bir sualınız var?',
-            placeholder: "Məsələn, 'Bakıda ən yaxşı kabab haradadır?'",
+            title: 'AI Bələdçi',
+            greeting: 'Salam! Mən Zirvə Yoldaşıyam. Yürüş marşrutları və ya təhlükəsizliklə bağlı nə isə maraqlandırır?',
+            placeholder: "Məsələn, 'Ən asan marşrut hansıdır?'",
             errorTitle: 'AI Köməkçi Xətası',
             errorDesc: 'Xəta baş verdi',
         },
         en: {
-            title: 'AI Assistant',
-            greeting: 'Hello! I am your travel assistant. Do you have any questions about your trip?',
-            placeholder: "E.g., 'Where is the best kebab in Baku?'",
+            title: 'AI Guide',
+            greeting: 'Hello! I am Peak Pal. Do you have any questions about hiking routes or safety?',
+            placeholder: "E.g., 'Which is the easiest route?'",
             errorTitle: 'AI Assistant Error',
             errorDesc: 'An error occurred',
         },
         ru: {
-            title: 'AI-помощник',
-            greeting: 'Здравствуйте! Я ваш помощник по путешествиям. У вас есть вопросы о вашей поездке?',
-            placeholder: "Напр., 'Где лучший кебаб в Баку?'",
+            title: 'AI-гид',
+            greeting: 'Здравствуйте! Я ваш горный гид. У вас есть вопросы о маршрутах или безопасности?',
+            placeholder: "Напр., 'Какой маршрут самый легкий?'",
             errorTitle: 'Ошибка AI-помощника',
             errorDesc: 'Произошла ошибка',
         }
@@ -59,7 +59,6 @@ export default function ChatAssistant() {
       const newLang = (localStorage.getItem('app-lang') as Lang) || 'az';
       if (newLang !== lang) {
         setLang(newLang);
-        // Reset chat if language changes
         setMessages([
           {
             id: 'init-greet',
@@ -71,7 +70,6 @@ export default function ChatAssistant() {
     };
 
     window.addEventListener('storage', handleStorageChange);
-    // Also handle initial language set via local storage on first load
     window.addEventListener('app-lang-change', handleStorageChange);
 
     return () => {

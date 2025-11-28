@@ -17,31 +17,27 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Edit, Trash2, Filter } from 'lucide-react';
+import { DropdownMenu, DropdownMenuItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, PlusCircle, Edit, Trash2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
-import { Country, InfoItem } from '@/lib/definitions';
-import { fetchAllInfoItems, fetchCountries, deleteInfoItem } from '@/lib/firebase-actions';
+import { MountainRoute } from '@/lib/definitions';
+import { fetchMountainRoutes, deleteMountainRoute } from '@/lib/firebase-actions';
 import { useToast } from '@/hooks/use-toast';
 import InfoFormSheet from './info-form-sheet';
-import { CATEGORIES } from '@/lib/constants';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFirestore } from '@/firebase';
 
 export default function InfoDataTable() {
-  const [data, setData] = React.useState<InfoItem[]>([]);
-  const [countries, setCountries] = React.useState<Country[]>([]);
+  const [data, setData] = React.useState<MountainRoute[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = React.useState('');
-  const [rowSelection, setRowSelection] = React.useState({});
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
-
+  
   const [isFormSheetOpen, setIsFormSheetOpen] = React.useState(false);
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
-  const [selectedItem, setSelectedItem] = React.useState<InfoItem | null>(null);
+  const [selectedItem, setSelectedItem] = React.useState<MountainRoute | null>(null);
 
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -50,11 +46,10 @@ export default function InfoDataTable() {
     if (!firestore) return;
     setLoading(true);
     try {
-      const [itemsData, countriesData] = await Promise.all([fetchAllInfoItems(firestore), fetchCountries(firestore)]);
+      const itemsData = await fetchMountainRoutes(firestore);
       setData(itemsData);
-      setCountries(countriesData);
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Xəta', description: 'Məlumatları yükləmək mümkün olmadı.' });
+      toast({ variant: 'destructive', title: 'Xəta', description: 'Marşrutları yükləmək mümkün olmadı.' });
     } finally {
       setLoading(false);
     }
@@ -69,12 +64,12 @@ export default function InfoDataTable() {
     setIsFormSheetOpen(true);
   };
 
-  const handleEditItem = (item: InfoItem) => {
+  const handleEditItem = (item: MountainRoute) => {
     setSelectedItem(item);
     setIsFormSheetOpen(true);
   };
   
-  const handleDeleteItem = (item: InfoItem) => {
+  const handleDeleteItem = (item: MountainRoute) => {
     setSelectedItem(item);
     setIsAlertOpen(true);
   };
@@ -82,46 +77,34 @@ export default function InfoDataTable() {
   const confirmDelete = async () => {
     if (!selectedItem || !firestore) return;
     try {
-      await deleteInfoItem(firestore, selectedItem.id);
-      toast({ title: 'Uğurlu', description: `'${selectedItem.name || selectedItem.phrase}' məlumatı silindi.` });
+      await deleteMountainRoute(firestore, selectedItem.id);
+      toast({ title: 'Uğurlu', description: `'${selectedItem.name}' marşrutu silindi.` });
       loadData();
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Xəta', description: 'Məlumatı silmək mümkün olmadı.' });
+      toast({ variant: 'destructive', title: 'Xəta', description: 'Marşrutu silmək mümkün olmadı.' });
     } finally {
       setIsAlertOpen(false);
       setSelectedItem(null);
     }
   };
 
-  const countryMap = React.useMemo(() => {
-    return new Map(countries.map(c => [c.id, c.name]));
-  }, [countries]);
-
-  const categoryMap = React.useMemo(() => {
-    return new Map(CATEGORIES.map(c => [c.id, c.name_az]));
-  }, []);
-
-  const columns: ColumnDef<InfoItem>[] = [
+  const columns: ColumnDef<MountainRoute>[] = [
     {
       accessorKey: 'name',
-      header: 'Başlıq',
-      // The accessorFn tells the table how to get the value for this column.
-      // It will check for `name`, and if it's not there, it will use `phrase`.
-      // This value is then used for sorting, filtering, and displaying.
-      accessorFn: (row) => row.name || row.phrase,
-      cell: ({ row }) => <div className="font-medium">{row.original.name || row.original.phrase}</div>,
+      header: 'Marşrut Adı',
+      cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
     },
     {
-      accessorKey: 'countryId',
-      header: 'Ölkə',
-      cell: ({ row }) => countryMap.get(row.getValue('countryId')) || 'Bilinmir',
-      filterFn: (row, id, value) => value.includes(row.getValue(id)),
+      accessorKey: 'region',
+      header: 'Region',
     },
     {
-      accessorKey: 'category',
-      header: 'Kateqoriya',
-      cell: ({ row }) => categoryMap.get(row.getValue('category')) || 'Bilinmir',
-      filterFn: (row, id, value) => value.includes(row.getValue(id)),
+      accessorKey: 'difficulty',
+      header: 'Çətinlik',
+    },
+    {
+      accessorKey: 'distance',
+      header: 'Məsafə (km)',
     },
     {
       id: 'actions',
@@ -159,17 +142,12 @@ export default function InfoDataTable() {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onGlobalFilterChange: setGlobalFilter,
-     onColumnVisibilityChange: setColumnVisibility,
     state: {
       sorting,
       columnFilters,
-      rowSelection,
       globalFilter,
-      columnVisibility,
     },
   });
-
-  const isFiltered = table.getState().columnFilters.length > 0;
 
   if (loading) {
     return (
@@ -191,71 +169,14 @@ export default function InfoDataTable() {
     <div className="w-full">
       <div className="flex items-center justify-between py-4 gap-2">
         <Input
-          placeholder="Axtar (Başlıq)..."
+          placeholder="Marşrut axtar..."
           value={globalFilter ?? ''}
           onChange={(event) => setGlobalFilter(event.target.value)}
           className="max-w-sm"
         />
-        <div className="flex items-center gap-2">
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="outline">
-                        <Filter className="mr-2 h-4 w-4" />
-                        Ölkə
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                    {countries.map(country => (
-                        <DropdownMenuCheckboxItem
-                            key={country.id}
-                            checked={(table.getColumn('countryId')?.getFilterValue() as string[] || []).includes(country.id)}
-                            onCheckedChange={checked => {
-                                const currentFilter = (table.getColumn('countryId')?.getFilterValue() as string[] || []);
-                                const newFilter = checked 
-                                    ? [...currentFilter, country.id]
-                                    : currentFilter.filter(id => id !== country.id);
-                                table.getColumn('countryId')?.setFilterValue(newFilter.length ? newFilter : undefined);
-                            }}
-                        >
-                            {country.name}
-                        </DropdownMenuCheckboxItem>
-                    ))}
-                </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="outline">
-                        <Filter className="mr-2 h-4 w-4" />
-                        Kateqoriya
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                    {CATEGORIES.map(category => (
-                         <DropdownMenuCheckboxItem
-                            key={category.id}
-                            checked={(table.getColumn('category')?.getFilterValue() as string[] || []).includes(category.id)}
-                            onCheckedChange={checked => {
-                                const currentFilter = (table.getColumn('category')?.getFilterValue() as string[] || []);
-                                const newFilter = checked
-                                    ? [...currentFilter, category.id]
-                                    : currentFilter.filter(id => id !== category.id);
-                                table.getColumn('category')?.setFilterValue(newFilter.length ? newFilter : undefined);
-                            }}
-                        >
-                            {category.name_az}
-                        </DropdownMenuCheckboxItem>
-                    ))}
-                </DropdownMenuContent>
-            </DropdownMenu>
-            {isFiltered && (
-                <Button variant="ghost" onClick={() => table.resetColumnFilters()}>
-                    Sıfırla
-                </Button>
-            )}
-            <Button onClick={handleAddItem}>
-                <PlusCircle className="mr-2 h-4 w-4" /> Yeni Məlumat
-            </Button>
-        </div>
+        <Button onClick={handleAddItem}>
+            <PlusCircle className="mr-2 h-4 w-4" /> Yeni Marşrut
+        </Button>
       </div>
       <div className="rounded-md border">
         <Table>
@@ -300,14 +221,13 @@ export default function InfoDataTable() {
         onOpenChange={setIsFormSheetOpen}
         onFormSubmit={loadData}
         item={selectedItem}
-        countries={countries}
       />
        <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Silməni təsdiqləyirsiz?</AlertDialogTitle>
             <AlertDialogDescription>
-              Bu əməliyyat geri qaytarıla bilməz. Bu, '{selectedItem?.name || selectedItem?.phrase}' məlumatını sistemdən siləcək.
+              Bu əməliyyat geri qaytarıla bilməz. Bu, '{selectedItem?.name}' marşrutunu sistemdən siləcək.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

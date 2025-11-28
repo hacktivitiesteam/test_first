@@ -9,10 +9,10 @@ import { AnimationProvider } from '@/components/app/animation-provider';
 import { ReadingModeProvider } from '@/components/app/reading-mode-provider';
 
 export const metadata: Metadata = {
-  title: 'Turism Helper',
-  description: 'Your guide to exploring the world.',
+  title: 'Zirvə Yoldaşı',
+  description: 'Azərbaycanın dağlarına təhlükəsiz bələdçiniz.',
   icons: {
-    icon: 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%233B82F6%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%2210%22%3E%3C/circle%3E%3Cpath%20d=%22M12%202a14.5%2014.5%200%200%200%200%2020%2014.5%2014.5%200%200%200%200-20%22%3E%3C/path%3E%3Cpath%20d=%22M2%2012h20%22%3E%3C/path%3E%3C/svg%3E',
+    icon: 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill%22none%22%20stroke%3D%22hsl(142.1%2076.2%25%2036.3%25)%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m8%203%204%208%205-5%205%2015H2L8%203z%22%3E%3C/path%3E%3C/svg%3E',
   }
 };
 

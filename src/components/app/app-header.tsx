@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '../ui/button';
-import { Globe, Languages, Check, ChevronDown, Headset, Ear, PenSquare, Wand2, Menu, Sun, Moon, Laptop, CircleDollarSign } from 'lucide-react';
+import { Mountain, Languages, Check, Headset, Ear, Wand2, Menu, Sun, Moon, Laptop, PenSquare } from 'lucide-react';
 import ContactUs from './contact-us';
 import {
   DropdownMenu,
@@ -20,10 +20,8 @@ import { cn } from '@/lib/utils';
 import { useAnimation } from '../app/animation-provider';
 import React, {useState} from 'react';
 import { useReadingMode } from './reading-mode-provider';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import Image from 'next/image';
 import AiRecommender from './ai-recommender';
-import { useTheme } from 'next-themes';
 import { ThemeToggle } from './theme-toggle';
 
 interface AppHeaderProps {
@@ -46,7 +44,6 @@ const headerTranslations = {
         reading_mode: 'Oxuma Modu',
         theme: 'Tema Rəngi',
         ai_recommender: 'AI Köməkçi',
-        currency_converter: 'Valyuta Konvertoru',
         light: 'İşıqlı',
         dark: 'Tünd',
         system: 'Sistem',
@@ -58,7 +55,6 @@ const headerTranslations = {
         reading_mode: 'Reading Mode',
         theme: 'Theme Color',
         ai_recommender: 'AI Recommender',
-        currency_converter: 'Currency Converter',
         light: 'Light',
         dark: 'Dark',
         system: 'System',
@@ -70,7 +66,6 @@ const headerTranslations = {
         reading_mode: 'Режим чтения',
         theme: 'Цвет темы',
         ai_recommender: 'AI Рекомендатор',
-        currency_converter: 'Конвертер валют',
         light: 'Светлая',
         dark: 'Темная',
         system: 'Системная',
@@ -101,11 +96,6 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
     });
   }
 
-  const handleShowConverter = () => {
-    // Dispatch a custom event that the homepage can listen to
-    window.dispatchEvent(new CustomEvent('show-converter'));
-  };
-  
    const handleLanguageChange = (e: Event, langCode: 'az' | 'en' | 'ru') => {
       if (!setLang) return;
       e.preventDefault();
@@ -141,9 +131,9 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         <Link href={isAdmin ? "/admin" : "/home"} className="flex items-center gap-2">
-          <Globe className="h-8 w-8 text-primary" />
+          <Mountain className="h-8 w-8 text-primary" />
           <div>
-            <span className="text-lg font-bold">Turism Helper</span>
+            <span className="text-lg font-bold">Zirvə Yoldaşı</span>
             <p className="text-xs text-muted-foreground -mt-1">by Hacktivities</p>
           </div>
         </Link>
@@ -170,10 +160,6 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
                     <DropdownMenuItem onSelect={handleAiRecommenderClick}>
                         <Wand2 className="mr-2" />
                         <span>{t.ai_recommender}</span>
-                    </DropdownMenuItem>
-                     <DropdownMenuItem onSelect={handleShowConverter}>
-                        <CircleDollarSign className="mr-2" />
-                        <span>{t.currency_converter}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                        <Link href="/communication-aid">
