@@ -169,6 +169,23 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
                 <ThemeToggle tooltipText={t.theme} />
             </div>
           ) : (
+             <>
+             {!user && (
+                <div className="hidden md:flex items-center gap-2">
+                     <Button asChild variant="outline">
+                        <Link href="/login">
+                            <LogIn />
+                            <span>{t.login}</span>
+                        </Link>
+                     </Button>
+                      <Button asChild>
+                        <Link href="/signup">
+                            <UserPlus />
+                            <span>{t.signup}</span>
+                        </Link>
+                      </Button>
+                </div>
+             )}
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon">
@@ -193,21 +210,22 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
                         </>
                     ) : (
                         <>
-                             <DropdownMenuItem asChild>
+                             <DropdownMenuItem asChild className="md:hidden">
                                <Link href="/login">
                                     <LogIn className="mr-2" />
                                     <span>{t.login}</span>
                                </Link>
                             </DropdownMenuItem>
-                             <DropdownMenuItem asChild>
+                             <DropdownMenuItem asChild className="md:hidden">
                                <Link href="/signup">
                                     <UserPlus className="mr-2" />
                                     <span>{t.signup}</span>
                                </Link>
                             </DropdownMenuItem>
+                             <DropdownMenuSeparator className="md:hidden"/>
                         </>
                     )}
-                    <DropdownMenuSeparator />
+                    
                     <DropdownMenuItem onSelect={handleContactUsClick}>
                         <Headset className="mr-2" />
                         <span>{t.contact_us}</span>
@@ -281,6 +299,7 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
 
                 </DropdownMenuContent>
              </DropdownMenu>
+             </>
           )}
         </nav>
       </div>
@@ -296,5 +315,3 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
 };
 
 export default AppHeader;
-
-    
