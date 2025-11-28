@@ -20,6 +20,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { useReadingMode } from '@/components/app/reading-mode-provider';
 import { cn } from '@/lib/utils';
 import { useAnimation } from '@/components/app/animation-provider';
+import { useUser } from '@/context/user-provider';
 
 
 function AvailableRoutes({ routes, loading, lang, onRouteClick }: { routes: MountainRoute[], loading: boolean, lang: 'az' | 'en' | 'ru', onRouteClick: (href: string) => void }) {
@@ -194,11 +195,12 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const firestore = useFirestore();
-  const auth = useAuth();
+  const { user: firebaseUser, isUserLoading: isFirebaseUserLoading } = useAuth();
   const [lang, setLang] = useState<'az' | 'en' | 'ru'>('az');
   const router = useRouter();
   const { isReadingMode, speakText } = useReadingMode();
   const { triggerAnimation } = useAnimation();
+  const { user } = useUser();
 
   useEffect(() => {
     const savedLang = localStorage.getItem('app-lang') as 'az' | 'en' | 'ru' | null;
@@ -213,7 +215,8 @@ export default function HomePage() {
   };
   
   useEffect(() => {
-    if (auth && !auth.currentUser) {
+    if (!isFirebaseUserLoading && firebaseUser === null) {
+      const auth = useAuth();
       signInAnonymously(auth).catch((error) => {
         console.error("Anonymous sign-in failed:", error);
         toast({
@@ -223,7 +226,7 @@ export default function HomePage() {
         });
       });
     }
-  }, [auth, toast]);
+  }, [firebaseUser, isFirebaseUserLoading, toast]);
 
   useEffect(() => {
     async function getRoutes() {
@@ -281,3 +284,5 @@ export default function HomePage() {
     </>
   );
 }
+
+    

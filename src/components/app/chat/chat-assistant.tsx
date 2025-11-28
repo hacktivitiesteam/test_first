@@ -1,5 +1,6 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { MessageCircle, Send, X, Loader2, Sparkles } from 'lucide-react';
 import { travelAi } from '@/ai/flows/travel-ai-flow';
 import type { TravelAiInput } from '@/ai/flows/travel-ai-types';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/context/user-provider';
 import './chat.css';
 
 interface Message {
@@ -26,6 +28,9 @@ export default function ChatAssistant() {
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [lang, setLang] = useState<Lang>('az');
+  const { user } = useUser();
+  const router = useRouter();
+
 
     const translations = {
         az: {
@@ -34,6 +39,7 @@ export default function ChatAssistant() {
             placeholder: "Məsələn, 'Ən asan marşrut hansıdır?'",
             errorTitle: 'AI Köməkçi Xətası',
             errorDesc: 'Xəta baş verdi',
+            loginPrompt: 'AI köməkçidən istifadə etmək üçün daxil olmalısınız.',
         },
         en: {
             title: 'AI Guide',
@@ -41,6 +47,7 @@ export default function ChatAssistant() {
             placeholder: "E.g., 'Which is the easiest route?'",
             errorTitle: 'AI Assistant Error',
             errorDesc: 'An error occurred',
+            loginPrompt: 'You must be logged in to use the AI assistant.',
         },
         ru: {
             title: 'AI-гид',
@@ -48,6 +55,7 @@ export default function ChatAssistant() {
             placeholder: "Напр., 'Какой маршрут самый легкий?'",
             errorTitle: 'Ошибка AI-помощника',
             errorDesc: 'Произошла ошибка',
+            loginPrompt: 'Вы должны быть авторизованы, чтобы использовать AI-помощник.',
         }
     };
     
@@ -92,6 +100,17 @@ export default function ChatAssistant() {
     e.preventDefault();
     if (!inputValue.trim()) return;
 
+    if (!user) {
+        toast({
+            variant: "destructive",
+            title: "Giriş Tələb Olunur",
+            description: translations[lang].loginPrompt,
+        });
+        setIsOpen(false);
+        router.push('/login');
+        return;
+    }
+
     setIsLoading(true);
 
     const userMessage: Message = {
@@ -133,6 +152,16 @@ export default function ChatAssistant() {
   
   const handleToggle = () => {
     const newIsOpenState = !isOpen;
+    if (newIsOpenState && !user) {
+        toast({
+            variant: "destructive",
+            title: "Giriş Tələb Olunur",
+            description: translations[lang].loginPrompt,
+        });
+        router.push('/login');
+        return;
+    }
+
     setIsOpen(newIsOpenState);
      if (newIsOpenState && messages.length === 0) {
       setMessages([
@@ -211,3 +240,5 @@ export default function ChatAssistant() {
     </>
   );
 }
+
+    

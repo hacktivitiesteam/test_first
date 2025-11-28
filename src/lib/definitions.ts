@@ -46,6 +46,17 @@ export type Feedback = {
   createdAt: any;
 };
 
+export const UserSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  surname: z.string(),
+  email: z.string().email(),
+  login: z.string(),
+  password: z.string(),
+});
+
+export type User = z.infer<typeof UserSchema>;
+
 
 export const TtsInputSchema = z.object({
   text: z.string().describe('The text to be converted to speech.'),
@@ -59,3 +70,5 @@ export const TtsOutputSchema = z.object({
 });
 
 export type TtsOutput = z.infer<typeof TtsOutputSchema>;
+
+    

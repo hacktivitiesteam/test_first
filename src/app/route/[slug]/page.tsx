@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getMountainRouteBySlug } from '@/lib/firebase-actions';
@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useReadingMode } from '@/components/app/reading-mode-provider';
+import { useUser } from '@/context/user-provider';
 
 const difficultyColors = {
   easy: 'bg-green-500',
@@ -47,7 +48,8 @@ const translations = {
     startHike: 'Yürüşə Başla',
     sos: 'SOS',
     map: 'Xəritədə Bax',
-    gpx: 'GPX Yüklə'
+    gpx: 'GPX Yüklə',
+    loginPrompt: 'Bu funksiyanı istifadə etmək üçün daxil olmalısınız.',
   },
   en: {
     back: 'Back to All Routes',
@@ -69,7 +71,8 @@ const translations = {
     startHike: 'Start Hike',
     sos: 'SOS',
     map: 'View on Map',
-    gpx: 'Download GPX'
+    gpx: 'Download GPX',
+    loginPrompt: 'You must be logged in to use this feature.',
   },
   ru: {
     back: 'Назад ко всем маршрутам',
@@ -90,13 +93,15 @@ const translations = {
     startHike: 'Начать поход',
     sos: 'SOS',
     map: 'Посмотреть на карте',
-    gpx: 'Скачать GPX'
+    gpx: 'Скачать GPX',
+    loginPrompt: 'Вы должны быть авторизованы, чтобы использовать эту функцию.',
   }
 };
 
 
 export default function RouteDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const slug = params.slug as string;
   const [route, setRoute] = useState<MountainRoute | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,6 +109,7 @@ export default function RouteDetailPage() {
   const { toast } = useToast();
   const [lang, setLang] = useState<Lang>('az');
   const { isReadingMode, speakText } = useReadingMode();
+  const { user } = useUser();
 
   useEffect(() => {
     const savedLang = localStorage.getItem('app-lang') as Lang | null;
@@ -123,6 +129,19 @@ export default function RouteDetailPage() {
   }, []);
 
   const t = translations[lang];
+  
+  const handleProtectedAction = (action: () => void) => {
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Giriş Tələb Olunur',
+            description: t.loginPrompt,
+        });
+        router.push('/login');
+    } else {
+        action();
+    }
+  };
 
   useEffect(() => {
     if (!firestore || !slug) return;
@@ -186,7 +205,7 @@ export default function RouteDetailPage() {
       <AppHeader lang={lang} setLang={setLang} />
        <Button
             className="fixed bottom-6 right-6 z-50 rounded-full h-16 w-16 bg-red-600 text-white hover:bg-red-700 shadow-lg animate-pulse"
-            onClick={() => alert('SOS signal sent (simulation)!')}
+            onClick={() => handleProtectedAction(() => alert('SOS signal sent (simulation)!'))}
             aria-label="SOS Emergency Button"
         >
             <AlertTriangle className="h-8 w-8" />
@@ -214,7 +233,7 @@ export default function RouteDetailPage() {
         </div>
 
          <div className="mb-8 flex flex-col sm:flex-row gap-4">
-            <Button size="lg" className="flex-1" onClick={() => alert('Yürüş başladı (simulyasiya)!')}>
+            <Button size="lg" className="flex-1" onClick={() => handleProtectedAction(() => alert('Yürüş başladı (simulyasiya)!'))}>
                 <PlayCircle className="mr-2"/> {t.startHike}
             </Button>
          </div>
@@ -275,3 +294,5 @@ export default function RouteDetailPage() {
     </>
   );
 }
+
+    

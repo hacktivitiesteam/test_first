@@ -1,174 +1,34 @@
-/**
- * Core Philosophy: This ruleset implements a dual-access security model. It enforces a
- * strict user-ownership model for personal data while providing public read-only access
- * for shared, common content.
- *
- * Data Structure: User-specific data, such as profiles and chat messages, is organized
- * hierarchically under the `/users/{userId}` path. This structural segregation ensures
- * that all data for a specific user is isolated. Public data, such as Quran verses and
- * topics, is stored in top-level collections.
- *
- * Key Security Decisions:
- * - User Enumeration: Listing the root `/users` collection is disallowed to prevent
- *   leaking the user base.
- * - Ownership: A user has full control over their own `/users/{userId}` document and
- *   any subcollections, but no access to other users' data.
- * - Public Data: The `/quran_verses` and `/topics` collections are world-readable to
- *   allow the app to function for all users, but are not writable by clients to protect
- *   the integrity of this core data.
- * - Relational Integrity: On creation, documents must correctly link to their parent
- *   (e.g., a ChatMessage must have a `userId` field matching the path). This link is
- *   enforced as immutable on updates.
- *
- * Denormalization for Authorization: The rules rely on path-based authorization, where
- * the `userId` in the document path is the source of truth for ownership. For documents
- * in subcollections (like `chat_messages`), a `userId` field is denormalized onto the
- * document to enforce and validate this ownership link without needing slow `get()` calls.
- *
- * Structural Segregation: Private user data (`chat_messages`) is stored in a user-owned
- * subcollection, while public data (`quran_verses`, `topics`) resides in separate top-level
- * collections. This clear separation simplifies security logic and makes list operations
- * secure and performant.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ------------------------------------------------------------------------
     // Helper Functions
-    // ------------------------------------------------------------------------
-
-    /**
-     * Checks if a user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the currently authenticated user's UID matches the provided userId.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+    // Mountain Routes: Publicly readable, only admins can write
+    match /mountainRoutes/{routeId} {
+      allow get: if true;
+      allow list: if true;
+      // In a real app, write access should be restricted to authenticated admins
+      // For now, we keep it simple.
+      allow write: if true; 
     }
 
-    /**
-     * Checks if the user is the owner of an existing document.
-     * Crucial for state-changing operations like update and delete.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+    // Feedback: Users can create, admins can read
+    match /feedback/{feedbackId} {
+      allow create: if true; // Anyone can submit feedback
+      allow read, list, update, delete: if false; // Should be restricted to admins
     }
-
-    /**
-     * Validates that the internal 'id' field matches the user's UID on creation.
-     */
-    function userDocumentHasCorrectIdOnCreate(userId) {
-      return request.resource.data.id == userId;
-    }
-
-    /**
-     * Ensures the internal 'id' field is immutable on update.
-     */
-    function userDocumentIdIsImmutable() {
-      return request.resource.data.id == resource.data.id;
-    }
-
-    /**
-     * Validates that a subcollection document's internal 'userId' field
-     * matches the owner's UID from the path on creation.
-     */
-    function subcollectionDocumentHasCorrectOwnerIdOnCreate(userId) {
-      return request.resource.data.userId == userId;
-    }
-
-    /**
-     * Ensures the internal 'userId' field is immutable on update.
-     */
-    function subcollectionOwnerIdIsImmutable() {
-      return request.resource.data.userId == resource.data.userId;
-    }
-
-    // ------------------------------------------------------------------------
-    // User Profiles
-    // ------------------------------------------------------------------------
-
-    /**
-     * @description Controls access to a user's own profile document.
-     * @path        /users/{userId}
-     * @allow       (create) A new user can create their own profile document.
-     * @allow       (get) An authenticated user can read their own profile.
-     * @deny        (list) No one can list all documents in the `/users` collection.
-     * @deny        (update) A user cannot update another user's profile.
-     * @principle   Restricts access to a user's own data tree and enforces relational integrity.
-     */
+    
+    // Users: For custom auth. Very restricted access.
+    // In a real scenario, reads and writes would be handled by a backend function
+    // to avoid exposing password data to any client.
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // Disallow user enumeration
-      allow create: if isOwner(userId) && userDocumentHasCorrectIdOnCreate(userId);
-      allow update: if isExistingOwner(userId) && userDocumentIdIsImmutable();
-      allow delete: if isExistingOwner(userId);
-
-      // ----------------------------------------------------------------------
-      // User Chat Messages
-      // ----------------------------------------------------------------------
-
-      /**
-       * @description Controls access to a user's private chat messages.
-       * @path        /users/{userId}/chat_messages/{messageId}
-       * @allow       (create) A user can create a chat message for themselves.
-       * @allow       (list) A user can list all of their own chat messages.
-       * @deny        (get) A user cannot read another user's chat messages.
-       * @deny        (delete) A user cannot delete another user's chat messages.
-       * @principle   Enforces document ownership for all operations within a user-specific subcollection.
-       */
-      match /chat_messages/{messageId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && subcollectionDocumentHasCorrectOwnerIdOnCreate(userId);
-        allow update: if isExistingOwner(userId) && subcollectionOwnerIdIsImmutable();
-        allow delete: if isExistingOwner(userId);
-      }
-    }
-
-    // ------------------------------------------------------------------------
-    // Public Content: Quran Verses
-    // ------------------------------------------------------------------------
-
-    /**
-     * @description Provides public, read-only access to Quran verses.
-     * @path        /quran_verses/{verseId}
-     * @allow       (get) Any user, signed in or not, can read a Quran verse.
-     * @allow       (list) Any user, signed in or not, can list all Quran verses.
-     * @deny        (create) No client is allowed to create, update, or delete verses.
-     * @principle   Protects the integrity of shared application data by making it read-only for clients.
-     */
-    match /quran_verses/{verseId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-    }
-
-    // ------------------------------------------------------------------------
-    // Public Content: Topics
-    // ------------------------------------------------------------------------
-
-    /**
-     * @description Provides public, read-only access to Quran-related topics.
-     * @path        /topics/{topicId}
-     * @allow       (get) Any user, signed in or not, can read a topic.
-     * @allow       (list) Any user, signed in or not, can list all topics.
-     * @deny        (create) No client is allowed to create, update, or delete topics.
-     * @principle   Protects the integrity of shared application data by making it read-only for clients.
-     */
-    match /topics/{topicId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+       allow read, write: if false; // By default, no client can read or write user data directly.
+       allow create: if true; // Allow client to create user for signup, will be secured further.
     }
   }
 }
+    

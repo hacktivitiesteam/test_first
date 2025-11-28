@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { Button } from '../ui/button';
-import { Mountain, Languages, Check, Headset, Ear, Wand2, Menu, Sun, Moon, Laptop, PenSquare, CircleDollarSign } from 'lucide-react';
+import { Mountain, Languages, Check, Headset, Ear, Wand2, Menu, Sun, Moon, Laptop, PenSquare, CircleDollarSign, LogIn, UserPlus, User, LogOut } from 'lucide-react';
 import ContactUs from './contact-us';
 import {
   DropdownMenu,
@@ -22,8 +22,9 @@ import { useAnimation } from '../app/animation-provider';
 import React, {useState} from 'react';
 import { useReadingMode } from './reading-mode-provider';
 import Image from 'next/image';
-import AiRecommender from './ai-recommender';
+import AiRouteRecommender from './ai-recommender';
 import { ThemeToggle } from './theme-toggle';
+import { useUser } from '@/context/user-provider';
 
 interface AppHeaderProps {
     isAdmin?: boolean;
@@ -49,6 +50,10 @@ const headerTranslations = {
         light: 'İşıqlı',
         dark: 'Tünd',
         system: 'Sistem',
+        login: 'Daxil Ol',
+        signup: 'Qeydiyyat',
+        profile: 'Profil',
+        logout: 'Çıxış',
     },
     en: {
         change_lang: 'Change Language',
@@ -61,6 +66,10 @@ const headerTranslations = {
         light: 'Light',
         dark: 'Dark',
         system: 'System',
+        login: 'Login',
+        signup: 'Sign Up',
+        profile: 'Profile',
+        logout: 'Logout',
     },
     ru: {
         change_lang: 'Изменить язык',
@@ -73,6 +82,10 @@ const headerTranslations = {
         light: 'Светлая',
         dark: 'Темная',
         system: 'Системная',
+        login: 'Войти',
+        signup: 'Регистрация',
+        profile: 'Профиль',
+        logout: 'Выйти',
     }
 }
 
@@ -81,6 +94,7 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
   const t = headerTranslations[lang];
   const [isRecommenderOpen, setIsRecommenderOpen] = useState(false);
   const [isContactUsOpen, setIsContactUsOpen] = useState(false);
+  const { user, logout } = useUser();
   
   const { triggerAnimation } = useAnimation();
   const { isReadingMode, toggleReadingMode } = useReadingMode();
@@ -158,10 +172,42 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon">
-                        <Menu className="h-6 w-6" />
+                         {user ? <User className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                   {user ? (
+                        <>
+                            <DropdownMenuItem disabled>
+                                <span className="font-semibold">{user.name} {user.surname}</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => alert('Profil səhifəsi tezliklə!')}>
+                                <User className="mr-2" />
+                                <span>{t.profile}</span>
+                            </DropdownMenuItem>
+                             <DropdownMenuItem onClick={logout} className="text-red-500">
+                                <LogOut className="mr-2" />
+                                <span>{t.logout}</span>
+                            </DropdownMenuItem>
+                        </>
+                    ) : (
+                        <>
+                             <DropdownMenuItem asChild>
+                               <Link href="/login">
+                                    <LogIn className="mr-2" />
+                                    <span>{t.login}</span>
+                               </Link>
+                            </DropdownMenuItem>
+                             <DropdownMenuItem asChild>
+                               <Link href="/signup">
+                                    <UserPlus className="mr-2" />
+                                    <span>{t.signup}</span>
+                               </Link>
+                            </DropdownMenuItem>
+                        </>
+                    )}
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={handleContactUsClick}>
                         <Headset className="mr-2" />
                         <span>{t.contact_us}</span>
@@ -241,7 +287,7 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
     </header>
     {!isAdmin && (
         <>
-            <AiRecommender isOpen={isRecommenderOpen} onOpenChange={setIsRecommenderOpen} />
+            <AiRouteRecommender isOpen={isRecommenderOpen} onOpenChange={setIsRecommenderOpen} />
             <ContactUs isOpen={isContactUsOpen} onOpenChange={setIsContactUsOpen} />
         </>
     )}
@@ -250,3 +296,5 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
 };
 
 export default AppHeader;
+
+    

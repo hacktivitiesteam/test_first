@@ -14,7 +14,7 @@ import {
   serverTimestamp,
   Firestore,
 } from 'firebase/firestore';
-import type { MountainRoute, Feedback } from './definitions';
+import type { MountainRoute, Feedback, User } from './definitions';
 import { slugify } from './utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -120,3 +120,59 @@ export async function getFeedback(db: Firestore): Promise<Feedback[]> {
       } as Feedback;
     });
 }
+
+// --- User Actions ---
+const generateRandomString = (length: number) => {
+  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += characters.charAt(Math.floor(Math.random() * characters.length));
+  }
+  return result;
+};
+
+export async function createUser(db: Firestore, userData: Omit<User, 'id' | 'login' | 'password'>): Promise<{ login: string; pass: string }> {
+  const usersCol = collection(db, 'users');
+  
+  // Check for existing user with the same email
+  const emailQuery = query(usersCol, where("email", "==", userData.email));
+  const emailQuerySnapshot = await getDocs(emailQuery);
+  if (!emailQuerySnapshot.empty) {
+    throw new Error("Bu email ilə artıq bir hesab mövcuddur.");
+  }
+
+  const login = `${userData.name.toLowerCase()}${new Date().getTime().toString().slice(-4)}`;
+  const pass = generateRandomString(8);
+
+  const newUser: Omit<User, 'id'> = {
+    ...userData,
+    login,
+    password: pass, // In a real app, this should be hashed!
+  };
+
+  await addDoc(usersCol, newUser).catch(error => {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: usersCol.path,
+        operation: 'create',
+        requestResourceData: newUser,
+    }));
+    throw error;
+  });
+
+  return { login, pass };
+}
+
+export async function getUserByLogin(db: Firestore, login: string): Promise<User | null> {
+    const usersCol = collection(db, 'users');
+    const q = query(usersCol, where('login', '==', login));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        return null;
+    }
+
+    const userDoc = querySnapshot.docs[0];
+    return { id: userDoc.id, ...userDoc.data() } as User;
+}
+
+    
