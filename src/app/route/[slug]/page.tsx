@@ -10,7 +10,7 @@ import { useFirestore } from '@/firebase';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Clock, Mountain, MapPin, TrendingUp, Shield, Layers, Calendar, Droplet, Bus, Building, AlertTriangle, PlayCircle } from 'lucide-react';
+import { ArrowLeft, Clock, Mountain, MapPin, TrendingUp, Shield, Layers, Calendar, Droplet, Bus, Building, AlertTriangle, PlayCircle, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -81,7 +81,6 @@ const translations = {
     elevation: 'Набор высоты',
     duration: 'Продолжительность',
     difficulty: 'Сложность',
-    region: 'Регион',
     logistics: 'Логистика и информация',
     bestSeason: 'Лучший сезон',
     waterSources: 'Источники воды',
