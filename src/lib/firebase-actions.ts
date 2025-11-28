@@ -49,6 +49,23 @@ export async function getFeedback(db: Firestore): Promise<Feedback[]> {
     return feedbackList;
 }
 
+// --- Review Actions ---
+export async function getReviews(db: Firestore): Promise<RouteReview[]> {
+    const reviewsCol = collection(db, 'reviews');
+    const reviewSnapshot = await getDocs(query(reviewsCol, orderBy('createdAt', 'desc')));
+    const reviewList = reviewSnapshot.docs.map(doc => {
+        const data = doc.data();
+        const createdAt = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt,
+        } as RouteReview;
+    });
+    return reviewList;
+}
+
+
 // --- Mountain Route Actions ---
 
 export async function fetchMountainRoutes(db: Firestore): Promise<MountainRoute[]> {
