@@ -25,7 +25,6 @@ import { Input } from '@/components/ui/input';
 import { Star, Trash2 } from 'lucide-react';
 import { deleteRouteReview } from '@/lib/firebase-actions';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 
 export default function ReviewsPage() {
@@ -106,7 +105,13 @@ export default function ReviewsPage() {
       cell: ({ row }) => {
         const date = row.getValue('createdAt');
         try {
-          return date ? format(new Date(date as string), 'dd/MM/yyyy HH:mm') : 'N/A';
+          // Ensure date is a valid string or Date object before formatting
+          if (!date) return 'N/A';
+          const dateObj = typeof date === 'string' || date instanceof Date ? new Date(date) : null;
+          if (dateObj && !isNaN(dateObj.getTime())) {
+            return format(dateObj, 'dd/MM/yyyy HH:mm');
+          }
+          return 'Invalid Date';
         } catch (e) {
           return 'Invalid Date';
         }
@@ -177,12 +182,12 @@ export default function ReviewsPage() {
                     {table.getHeaderGroups().map((headerGroup) => (
                     <TableRow key={headerGroup.id}>
                         {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id}>
+                        <TableHead key={header.id} className="align-top">
                            <div
                                 {...{
                                 className: header.column.getCanSort()
-                                    ? 'cursor-pointer select-none flex items-center'
-                                    : '',
+                                    ? 'cursor-pointer select-none flex items-center mb-2'
+                                    : 'mb-2',
                                 onClick: header.column.getToggleSortingHandler(),
                                 }}
                             >
@@ -193,7 +198,7 @@ export default function ReviewsPage() {
                                 }[header.column.getIsSorted() as string] ?? null}
                             </div>
                            {header.column.getCanFilter() ? (
-                                <div className="mt-2">
+                                <div>
                                      <Input
                                         placeholder={`Axtar...`}
                                         value={(header.column.getFilterValue() as string) ?? ''}
