@@ -82,6 +82,20 @@
         "longitude": { "type": "number", "description": "The user's last known longitude." }
       },
       "required": ["userId", "routeSlug", "startTime", "latitude", "longitude"]
+    },
+     "Feedback": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Feedback",
+      "type": "object",
+      "description": "Represents a feedback or contact message from a user.",
+      "properties": {
+        "name": { "type": "string", "description": "The user's name." },
+        "surname": { "type": "string", "description": "The user's surname." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "message": { "type": "string", "description": "The feedback message." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the feedback was submitted." }
+      },
+      "required": ["name", "surname", "email", "message", "createdAt"]
     }
   },
   "auth": {
@@ -123,6 +137,15 @@
             "schema": { "$ref": "#/backend/entities/HikeSession" },
             "description": "Stores live data for an active hiking session. Users can only create/update their own sessions. Publicly readable.",
             "params": [{ "name": "hikeId", "description": "The unique ID for the hike session." }]
+        }
+      },
+       {
+        "path": "/feedback/{feedbackId}",
+        "definition": {
+            "entityName": "Feedback",
+            "schema": { "$ref": "#/backend/entities/Feedback" },
+            "description": "Stores feedback messages submitted through the contact form. Writable by anyone.",
+            "params": [{ "name": "feedbackId", "description": "The unique ID for the feedback." }]
         }
       }
     ]

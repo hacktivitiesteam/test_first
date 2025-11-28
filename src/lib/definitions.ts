@@ -67,6 +67,15 @@ export type RouteReview = {
     createdAt: any;
 }
 
+export type Feedback = {
+  id: string;
+  name: string;
+  surname: string;
+  email: string;
+  message: string;
+  createdAt: string;
+}
+
 
 export const TtsInputSchema = z.object({
   text: z.string().describe('The text to be converted to speech.'),

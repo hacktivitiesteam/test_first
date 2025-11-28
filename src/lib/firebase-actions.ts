@@ -15,10 +15,38 @@ import {
   Firestore,
   GeoPoint,
 } from 'firebase/firestore';
-import type { MountainRoute, User, HikeSession, RouteReview } from './definitions';
+import type { MountainRoute, User, HikeSession, RouteReview, Feedback } from './definitions';
 import { slugify } from './utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+
+// --- Feedback Actions ---
+export async function addFeedback(db: Firestore, feedback: Omit<Feedback, 'id' | 'createdAt'>): Promise<void> {
+  const feedbackCol = collection(db, 'feedback');
+  const newFeedback = { ...feedback, createdAt: serverTimestamp() };
+  await addDoc(feedbackCol, newFeedback).catch(error => {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: feedbackCol.path,
+        operation: 'create',
+        requestResourceData: newFeedback
+    }));
+    throw error;
+  });
+}
+
+export async function getFeedback(db: Firestore): Promise<Feedback[]> {
+    const feedbackCol = collection(db, 'feedback');
+    const feedbackSnapshot = await getDocs(query(feedbackCol, orderBy('createdAt', 'desc')));
+    const feedbackList = feedbackSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+            id: doc.id,
+             ...data,
+             createdAt: data.createdAt?.toDate().toISOString() 
+        } as Feedback;
+    });
+    return feedbackList;
+}
 
 // --- Mountain Route Actions ---
 
