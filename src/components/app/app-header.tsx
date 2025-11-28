@@ -2,8 +2,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useTheme } from 'next-themes';
 import { Button } from '../ui/button';
-import { Mountain, Languages, Check, Headset, Ear, Wand2, Menu, Sun, Moon, Laptop, PenSquare } from 'lucide-react';
+import { Mountain, Languages, Check, Headset, Ear, Wand2, Menu, Sun, Moon, Laptop, PenSquare, CircleDollarSign } from 'lucide-react';
 import ContactUs from './contact-us';
 import {
   DropdownMenu,
@@ -44,6 +45,7 @@ const headerTranslations = {
         reading_mode: 'Oxuma Modu',
         theme: 'Tema Rəngi',
         ai_recommender: 'AI Köməkçi',
+        currency_converter: 'Valyuta Konvertoru',
         light: 'İşıqlı',
         dark: 'Tünd',
         system: 'Sistem',
@@ -55,6 +57,7 @@ const headerTranslations = {
         reading_mode: 'Reading Mode',
         theme: 'Theme Color',
         ai_recommender: 'AI Recommender',
+        currency_converter: 'Currency Converter',
         light: 'Light',
         dark: 'Dark',
         system: 'System',
@@ -66,6 +69,7 @@ const headerTranslations = {
         reading_mode: 'Режим чтения',
         theme: 'Цвет темы',
         ai_recommender: 'AI Рекомендатор',
+        currency_converter: 'Конвертер валют',
         light: 'Светлая',
         dark: 'Темная',
         system: 'Системная',
@@ -125,6 +129,11 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
     });
   };
 
+  const handleShowConverter = (e: Event) => {
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('show-converter'));
+  };
+
 
   return (
     <>
@@ -166,6 +175,10 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
                             <PenSquare className="mr-2" />
                             <span>{t.communication_aid}</span>
                        </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleShowConverter}>
+                        <CircleDollarSign className="mr-2" />
+                        <span>{t.currency_converter}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={handleReadingModeClick} className={cn(isReadingMode && 'bg-accent')}>
                         <Ear className="mr-2" />
