@@ -66,22 +66,29 @@ export async function getReviews(db: Firestore): Promise<RouteReview[]> {
 }
 
 export async function getReviewsForRoute(db: Firestore, routeSlug: string): Promise<RouteReview[]> {
+  // Query without ordering to avoid composite index requirement
   const reviewsQuery = query(
     collection(db, 'reviews'),
-    where('routeSlug', '==', routeSlug),
-    orderBy('createdAt', 'desc')
+    where('routeSlug', '==', routeSlug)
   );
+
   const snapshot = await getDocs(reviewsQuery);
-  return snapshot.docs.map(doc => {
+  const reviews = snapshot.docs.map(doc => {
     const data = doc.data();
     return {
       id: doc.id,
       ...data,
-      // Ensure createdAt is always a Date object for consistent client-side handling
+      // Ensure createdAt is always a valid Date object for consistent client-side handling
       createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
     } as RouteReview;
   });
+
+  // Sort the reviews in memory
+  reviews.sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime());
+
+  return reviews;
 }
+
 
 // --- Mountain Route Actions ---
 
