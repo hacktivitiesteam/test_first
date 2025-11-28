@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getMountainRouteBySlug, createHikeSession, addRouteReview, deleteRouteReview, getReviewsForRoute, deleteHikeSession } from '@/lib/firebase-actions';
+import { getMountainRouteBySlug, createHikeSession, addRouteReview, deleteRouteReview, getReviewsForRoute } from '@/lib/firebase-actions';
 import type { MountainRoute, RouteReview } from '@/lib/definitions';
 import { useFirestore } from '@/firebase';
 import AppHeader from '@/components/app/app-header';
@@ -338,46 +338,36 @@ export default function RouteDetailPage() {
     };
 
     const handleStartHike = async () => {
-    if (!user) {
-        toast({
-            variant: 'destructive',
-            title: 'Giriş Tələb Olunur',
-            description: t.loginPrompt,
-        });
-        router.push(`/login?redirect_url=${window.location.pathname}`);
-        return;
-    }
-    if (!route) return;
-
-    setIsStartingHike(true);
-
-    const simulateLocation = () => {
-        // Fixed, reliable on-land coordinate in Baku to avoid "Null Island"
-        return {
-            latitude: 40.3703,
-            longitude: 49.8402,
-        };
+        if (!user) {
+            toast({
+                variant: 'destructive',
+                title: 'Giriş Tələb Olunur',
+                description: t.loginPrompt,
+            });
+            router.push(`/login?redirect_url=${window.location.pathname}`);
+            return;
+        }
+        if (!route) return;
+    
+        setIsStartingHike(true);
+    
+        try {
+            if (!firestore) throw new Error('Firestore not available');
+    
+            const avgDurationHours = parseDuration(route.duration);
+            const now = new Date();
+            const safetyTimeout = new Date(now.getTime() + (avgDurationHours + 24) * 60 * 60 * 1000);
+            
+            // We pass null for coordinates initially. The hike page will handle location fetching.
+            const hikeId = await createHikeSession(firestore, user.id, slug, null, safetyTimeout);
+            
+            router.push(`/hike/${hikeId}`);
+    
+        } catch (error) {
+             toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });
+             setIsStartingHike(false);
+        }
     };
-
-    const coords = simulateLocation();
-
-    try {
-        if (!firestore) throw new Error('Firestore not available');
-
-        const avgDurationHours = parseDuration(route.duration);
-        const now = new Date();
-        const estimatedEndTime = new Date(now.getTime() + avgDurationHours * 60 * 60 * 1000);
-        
-        // Add a 24-hour buffer for the timeout alert
-        const safetyTimeout = new Date(estimatedEndTime.getTime() + 24 * 60 * 60 * 1000);
-
-        const hikeId = await createHikeSession(firestore, user.id, slug, coords, safetyTimeout);
-        router.push(`/hike/${hikeId}`);
-    } catch (error) {
-         toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });
-         setIsStartingHike(false);
-    }
-  };
 
   useEffect(() => {
     if (!firestore || !slug) return;

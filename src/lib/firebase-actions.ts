@@ -246,14 +246,16 @@ export async function updateUser(db: Firestore, userId: string, data: Partial<Us
 
 
 // --- Hike Session Actions ---
-export async function createHikeSession(db: Firestore, userId: string, routeSlug: string, coords: { latitude: number; longitude: number }, safetyTimeout: Date): Promise<string> {
+export async function createHikeSession(db: Firestore, userId: string, routeSlug: string, coords: { latitude: number; longitude: number } | null, safetyTimeout: Date): Promise<string> {
     const hikeCol = collection(db, 'hikeSessions');
-    const newSessionData = {
+    
+    const newSessionData: any = {
         userId,
         routeSlug,
         startTime: serverTimestamp(),
         estimatedEndTime: safetyTimeout,
-        location: new GeoPoint(coords.latitude, coords.longitude)
+        // Location will be updated by the client-side effect
+        location: coords ? new GeoPoint(coords.latitude, coords.longitude) : null,
     };
 
     try {

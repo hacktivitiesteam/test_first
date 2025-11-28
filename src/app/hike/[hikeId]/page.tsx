@@ -4,14 +4,14 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useFirestore, useMemoFirebase } from '@/firebase';
 import { useUser } from '@/context/user-provider';
-import { doc, onSnapshot, updateDoc, deleteDoc, DocumentReference, GeoPoint } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, DocumentReference, GeoPoint } from 'firebase/firestore';
 import type { HikeSession } from '@/lib/definitions';
 import AppHeader from '@/components/app/app-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Share2, Compass, Link as LinkIcon, Check, XCircle, AlertTriangle } from 'lucide-react';
+import { Loader2, Share2, Compass, Check, XCircle, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { deleteHikeSession } from '@/lib/firebase-actions';
 
@@ -29,16 +29,13 @@ export default function HikeTrackingPage() {
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isEndingHike, setIsEndingHike] = useState(false);
 
-
   const watchId = useRef<number | null>(null);
 
-  // Memoize the document reference
   const hikeDocRef = useMemoFirebase(() => {
     if (!firestore || !hikeId) return null;
     return doc(firestore, 'hikeSessions', hikeId) as DocumentReference<HikeSession>;
   }, [firestore, hikeId]);
 
-  // Effect for real-time location updates from Firestore
   useEffect(() => {
     if (!hikeDocRef) return;
 
@@ -46,16 +43,13 @@ export default function HikeTrackingPage() {
     const unsubscribe = onSnapshot(hikeDocRef, (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
-        // Convert GeoPoint to a plain object for state
-        const location = data.location instanceof GeoPoint 
+        const location = data.location instanceof GeoPoint
             ? { latitude: data.location.latitude, longitude: data.location.longitude }
-            : data.location;
+            : data.location || { latitude: 0, longitude: 0 }; // Provide a default if location is null
             
         setSession({ id: docSnap.id, ...data, location } as HikeSession);
       } else {
         setSession(null);
-        // Do not redirect here, as the user might have just ended the hike.
-        // The redirection will be handled in the `handleEndHike` function.
       }
       setLoading(false);
     }, (error) => {
@@ -67,10 +61,8 @@ export default function HikeTrackingPage() {
     return () => unsubscribe();
   }, [hikeDocRef, toast]);
 
-  // Effect for tracking and updating user's location
   useEffect(() => {
     if (!hikeDocRef || !user || (session && session.userId !== user.id)) {
-        // Stop watching if the session doesn't belong to the current user
         if (watchId.current !== null) {
             navigator.geolocation.clearWatch(watchId.current);
             watchId.current = null;
@@ -78,12 +70,13 @@ export default function HikeTrackingPage() {
         return;
     }
 
-    if (navigator.geolocation && session?.userId === user.id) {
+    // Only start watching if the session is loaded and belongs to the user
+    if (session && session.userId === user.id && 'geolocation' in navigator) {
       setLocationError(null);
       watchId.current = navigator.geolocation.watchPosition(
         (position) => {
           const { latitude, longitude } = position.coords;
-           setLocationError(null);
+          setLocationError(null);
           if (hikeDocRef) {
             updateDoc(hikeDocRef, { location: new GeoPoint(latitude, longitude) });
           }
@@ -96,11 +89,7 @@ export default function HikeTrackingPage() {
             setLocationError("Məkanınızı müəyyən etmək mümkün olmadı. Zəhmət olmasa, GPS siqnalınızı yoxlayın.");
           }
         },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0,
-        }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
 
@@ -109,7 +98,7 @@ export default function HikeTrackingPage() {
         navigator.geolocation.clearWatch(watchId.current);
       }
     };
-  }, [hikeDocRef, user, session]);
+  }, [hikeDocRef, user, session]); // Re-run when the session data is loaded
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -135,7 +124,7 @@ export default function HikeTrackingPage() {
     }
   };
   
-  const mapUrl = session 
+  const mapUrl = session && session.location?.latitude
     ? `https://www.openstreetmap.org/export/embed.html?layer=mapnik&marker=${session.location.latitude},${session.location.longitude}`
     : '';
 
@@ -195,7 +184,7 @@ export default function HikeTrackingPage() {
             <div className="aspect-video w-full overflow-hidden rounded-lg border">
                 {session && mapUrl ? (
                      <iframe
-                        key={hikeId}
+                        key={hikeId} 
                         width="100%"
                         height="100%"
                         frameBorder="0"
@@ -206,18 +195,20 @@ export default function HikeTrackingPage() {
                         title="Canlı Məkan Xəritəsi"
                     ></iframe>
                 ) : (
-                    <Skeleton className='w-full h-full' />
+                    <div className='w-full h-full flex items-center justify-center bg-muted'>
+                        <Loader2 className='h-8 w-8 animate-spin text-muted-foreground' />
+                    </div>
                 )}
             </div>
              <div className="rounded-lg bg-muted p-3">
               <div className="grid grid-cols-2 gap-2 text-center">
                 <div>
                   <p className="text-sm text-muted-foreground">Enlik (Latitude)</p>
-                  <p className="text-lg font-mono">{session?.location.latitude.toFixed(6) ?? '...'}</p>
+                  <p className="text-lg font-mono">{session?.location?.latitude?.toFixed(6) ?? 'Gözlənilir...'}</p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Uzunluq (Longitude)</p>
-                  <p className="text-lg font-mono">{session?.location.longitude.toFixed(6) ?? '...'}</p>
+                  <p className="text-lg font-mono">{session?.location?.longitude?.toFixed(6) ?? 'Gözlənilir...'}</p>
                 </div>
               </div>
             </div>
