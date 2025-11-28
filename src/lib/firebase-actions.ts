@@ -298,13 +298,12 @@ export async function deleteHikeSession(db: Firestore, hikeId: string): Promise<
     
     const hikeData = hikeDoc.data() as HikeSession;
     
-    const userQuery = query(collection(db, 'users'), where('id', '==', hikeData.userId));
-    const userSnapshot = await getDocs(userQuery);
+    const userDocRef = doc(db, 'users', hikeData.userId);
+    const userDoc = await getDoc(userDocRef);
 
     let mailtoLink: string | undefined;
 
-    if (!userSnapshot.empty) {
-        const userDoc = userSnapshot.docs[0];
+    if (userDoc.exists()) {
         const userData = userDoc.data() as User;
         
         if (userData.emergencyContactEmail) {
