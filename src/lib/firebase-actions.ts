@@ -65,6 +65,23 @@ export async function getReviews(db: Firestore): Promise<RouteReview[]> {
     return reviewList;
 }
 
+export async function getReviewsForRoute(db: Firestore, routeSlug: string): Promise<RouteReview[]> {
+  const reviewsQuery = query(
+    collection(db, 'reviews'),
+    where('routeSlug', '==', routeSlug),
+    orderBy('createdAt', 'desc')
+  );
+  const snapshot = await getDocs(reviewsQuery);
+  return snapshot.docs.map(doc => {
+    const data = doc.data();
+    return {
+      id: doc.id,
+      ...data,
+      // Ensure createdAt is always a Date object for consistent client-side handling
+      createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
+    } as RouteReview;
+  });
+}
 
 // --- Mountain Route Actions ---
 

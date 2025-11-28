@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getMountainRouteBySlug, createHikeSession, addRouteReview, deleteRouteReview } from '@/lib/firebase-actions';
+import { getMountainRouteBySlug, createHikeSession, addRouteReview, deleteRouteReview, getReviewsForRoute } from '@/lib/firebase-actions';
 import type { MountainRoute, RouteReview } from '@/lib/definitions';
-import { useFirestore, useMemoFirebase } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useReadingMode } from '@/components/app/reading-mode-provider';
 import { useUser } from '@/context/user-provider';
-import { collection, query, where, orderBy, onSnapshot, Firestore } from 'firebase/firestore';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { formatDistanceToNow } from 'date-fns';
@@ -140,7 +139,7 @@ const translations = {
   }
 };
 
-function ReviewForm({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
+function ReviewForm({ routeSlug, lang, onReviewAdded }: { routeSlug: string, lang: Lang, onReviewAdded: () => void }) {
     const { user } = useUser();
     const firestore = useFirestore();
     const { toast } = useToast();
@@ -170,6 +169,7 @@ function ReviewForm({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
             toast({ title: t.reviewSuccess });
             setComment('');
             setRating(0);
+            onReviewAdded(); // Callback to refresh the list
         } catch (error) {
             toast({ variant: 'destructive', title: t.reviewError });
         } finally {
@@ -214,56 +214,40 @@ function ReviewForm({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
     )
 }
 
-function useRouteReviews(firestore: Firestore | null, routeSlug: string | null) {
-  const [reviews, setReviews] = useState<RouteReview[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const reviewsQuery = useMemoFirebase(() => {
-    if (!firestore || !routeSlug) return null;
-    return query(collection(firestore, 'reviews'), where('routeSlug', '==', routeSlug), orderBy('createdAt', 'desc'));
-  }, [firestore, routeSlug]);
-
-  useEffect(() => {
-    if (!reviewsQuery) {
-        setLoading(false);
-        return;
-    };
-
-    setLoading(true);
-    const unsubscribe = onSnapshot(reviewsQuery, (snapshot) => {
-      const fetchedReviews = snapshot.docs.map(doc => {
-          const data = doc.data();
-          const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
-          return {
-              id: doc.id,
-              ...data,
-              createdAt,
-          } as RouteReview;
-      });
-      setReviews(fetchedReviews);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching reviews:", error);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [reviewsQuery]);
-
-  return { reviews, loading };
-}
-
 function ReviewsList({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
     const firestore = useFirestore();
     const { user } = useUser();
-    const { reviews, loading } = useRouteReviews(firestore, routeSlug);
     const { toast } = useToast();
     const t = translations[lang];
+
+    const [reviews, setReviews] = useState<RouteReview[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const fetchReviews = useCallback(async () => {
+        if (!firestore || !routeSlug) return;
+        setLoading(true);
+        try {
+            const fetchedReviews = await getReviewsForRoute(firestore, routeSlug);
+            setReviews(fetchedReviews);
+        } catch (error) {
+            console.error("Error fetching reviews:", error);
+            toast({ variant: 'destructive', title: "Rəy Xətası", description: "Rəyləri yükləmək mümkün olmadı." });
+        } finally {
+            setLoading(false);
+        }
+    }, [firestore, routeSlug, toast]);
+
+    useEffect(() => {
+        fetchReviews();
+    }, [fetchReviews]);
+
 
     const handleDelete = async (reviewId: string) => {
         if (!firestore) return;
         try {
             await deleteRouteReview(firestore, reviewId);
+            toast({ title: "Rəy silindi" });
+            fetchReviews(); // Re-fetch reviews after deletion
         } catch (error) {
             toast({ variant: 'destructive', title: t.deleteReviewError });
         }
@@ -314,6 +298,7 @@ export default function RouteDetailPage() {
   const [route, setRoute] = useState<MountainRoute | null>(null);
   const [loading, setLoading] = useState(true);
   const [isStartingHike, setIsStartingHike] = useState(false);
+  const [reviewsKey, setReviewsKey] = useState(Date.now());
   const firestore = useFirestore();
   const { toast } = useToast();
   const [lang, setLang] = useState<Lang>('az');
@@ -398,6 +383,10 @@ export default function RouteDetailPage() {
   const handleSpeak = (text: string | undefined) => {
     if (text) speakText(text, lang === 'az' ? 'tr-TR' : `${lang}-${lang.toUpperCase()}`);
   }
+  
+  const handleReviewAdded = () => {
+    setReviewsKey(Date.now()); // Re-mount the ReviewsList component
+  };
 
   if (loading) {
     return (
@@ -489,9 +478,9 @@ export default function RouteDetailPage() {
                         <CardTitle className="flex items-center gap-2 text-2xl"><MessageSquare className="h-6 w-6"/> {t.reviews}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        <ReviewForm routeSlug={slug} lang={lang} />
+                        <ReviewForm routeSlug={slug} lang={lang} onReviewAdded={handleReviewAdded} />
                         <hr />
-                        <ReviewsList routeSlug={slug} lang={lang} />
+                        <ReviewsList key={reviewsKey} routeSlug={slug} lang={lang} />
                     </CardContent>
                 </Card>
             </div>
