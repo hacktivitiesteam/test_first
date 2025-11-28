@@ -44,6 +44,16 @@ export const UserSchema = z.object({
   email: z.string().email(),
   login: z.string(),
   password: z.string(),
+  gender: z.enum(['male', 'female', 'other']).optional(),
+  age: z.number().optional(),
+  family: z.enum(['0', '1', '2+']).optional(),
+  region: z.string().optional(),
+  trips_per_year: z.number().optional(),
+  avg_budget_per_year: z.number().optional(),
+  favorite_destination: z.string().optional(),
+  vacation_type: z.string().optional(),
+  travel_interest: z.number().min(1).max(10).optional(),
+  profileComplete: z.boolean().optional(),
 });
 
 export type User = z.infer<typeof UserSchema>;

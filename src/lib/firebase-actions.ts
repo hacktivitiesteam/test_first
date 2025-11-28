@@ -212,6 +212,23 @@ export async function getUserByLogin(db: Firestore, login: string): Promise<User
     return { id: userDoc.id, ...userDoc.data() } as User;
 }
 
+export async function updateUser(db: Firestore, userId: string, data: Partial<User>): Promise<User> {
+    const userDocRef = doc(db, 'users', userId);
+    const updateData = { ...data, profileComplete: true };
+    await updateDoc(userDocRef, updateData).catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: userDocRef.path,
+            operation: 'update',
+            requestResourceData: updateData,
+        }));
+        throw error;
+    });
+
+    const updatedDoc = await getDoc(userDocRef);
+    return { id: updatedDoc.id, ...updatedDoc.data() } as User;
+}
+
+
 // --- Hike Session Actions ---
 export async function createHikeSession(db: Firestore, userId: string, routeSlug: string, coords: { latitude: number; longitude: number }): Promise<string> {
     const hikeCol = collection(db, 'hikeSessions');

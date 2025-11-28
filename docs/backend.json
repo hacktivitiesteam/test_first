@@ -30,6 +30,48 @@
         "password": {
           "type": "string",
           "description": "The user's password (should be hashed in a real application)."
+        },
+        "gender": {
+            "type": "string",
+            "enum": ["male", "female", "other"],
+            "description": "The user's gender."
+        },
+        "age": {
+            "type": "number",
+            "description": "The user's age."
+        },
+        "family": {
+            "type": "string",
+            "enum": ["0", "1", "2+"],
+            "description": "Family status regarding children."
+        },
+        "region": {
+            "type": "string",
+            "description": "The region where the user lives."
+        },
+        "trips_per_year": {
+            "type": "number",
+            "description": "Number of trips the user takes per year."
+        },
+        "avg_budget_per_year": {
+            "type": "number",
+            "description": "Average annual vacation budget."
+        },
+        "favorite_destination": {
+            "type": "string",
+            "description": "Favorite travel destination for vacation."
+        },
+        "vacation_type": {
+            "type": "string",
+            "description": "Preferred type of vacation (e.g., seaside, mountains)."
+        },
+        "travel_interest": {
+            "type": "number",
+            "description": "Rating of interest in traveling within their own country (1-10)."
+        },
+        "profileComplete": {
+            "type": "boolean",
+            "description": "Flag indicating if the user has completed their extended profile."
         }
       },
       "required": ["id", "name", "surname", "email", "login", "password"]

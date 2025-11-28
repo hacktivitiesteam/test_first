@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -182,9 +181,11 @@ const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) =>
                             <span className="font-semibold">{user.name} {user.surname}</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => alert('Profil səhifəsi tezliklə!')}>
-                            <User className="mr-2" />
-                            <span>{t.profile}</span>
+                        <DropdownMenuItem asChild>
+                           <Link href="/profile">
+                                <User className="mr-2" />
+                                <span>{t.profile}</span>
+                           </Link>
                         </DropdownMenuItem>
                          <DropdownMenuItem onClick={logout} className="text-red-500">
                             <LogOut className="mr-2" />

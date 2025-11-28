@@ -10,7 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { ArrowRight, Mountain, Compass, Search } from 'lucide-react';
+import { ArrowRight, Mountain, Compass, Search, AlertCircle } from 'lucide-react';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -21,6 +21,7 @@ import { useReadingMode } from '@/components/app/reading-mode-provider';
 import { cn } from '@/lib/utils';
 import { useAnimation } from '@/components/app/animation-provider';
 import { useUser } from '@/context/user-provider';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 
 function AvailableRoutes({ routes, loading, lang, onRouteClick }: { routes: MountainRoute[], loading: boolean, lang: 'az' | 'en' | 'ru', onRouteClick: (href: string) => void }) {
@@ -254,19 +255,31 @@ export default function HomePage() {
   };
 
   const t = {
-      az: { title: 'Zirvələri Kəşf Edin', subtitle: '"Zirvə Yoldaşı" ilə Azərbaycanın füsunkar dağlarına təhlükəsiz səyahət edin.' },
-      en: { title: 'Discover the Peaks', subtitle: 'Safely travel to the fascinating mountains of Azerbaijan with "Peak Pal".' },
-      ru: { title: 'Откройте для себя вершины', subtitle: 'Безопасно путешествуйте по очаровательным горам Азербайджана с "Peak Pal".' },
+      az: { title: 'Zirvələri Kəşf Edin', subtitle: '"Zirvə Yoldaşı" ilə Azərbaycanın füsunkar dağlarına təhlükəsiz səyahət edin.', completeProfile: 'Profilinizi tamamlayın!', completeProfileDesc: 'Daha yaxşı təkliflər almaq üçün profil məlumatlarınızı doldurun.' },
+      en: { title: 'Discover the Peaks', subtitle: 'Safely travel to the fascinating mountains of Azerbaijan with "Peak Pal".', completeProfile: 'Complete your profile!', completeProfileDesc: 'Fill in your profile information to get better recommendations.' },
+      ru: { title: 'Откройте для себя вершины', subtitle: 'Безопасно путешествуйте по очаровательным горам Азербайджана с "Peak Pal".', completeProfile: 'Заполните свой профиль!', completeProfileDesc: 'Заполните информацию о своем профиле, чтобы получать лучшие рекомендации.' },
   }[lang];
 
   const handleSpeak = (text: string) => {
     speakText(text, lang === 'az' ? 'tr-TR' : `${lang}-${lang.toUpperCase()}`);
   }
 
+  const showProfileCompletionNotice = user && !user.profileComplete;
+
   return (
     <>
       <AppHeader lang={lang} setLang={handleSetLang} />
       <main className="container mx-auto px-4 py-12 space-y-16">
+        {showProfileCompletionNotice && (
+          <Alert className="mb-8 border-primary/50 bg-primary/5">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle className="font-semibold text-primary">{t.completeProfile}</AlertTitle>
+            <AlertDescription className="text-muted-foreground">
+                {t.completeProfileDesc}
+                <Link href="/profile" className="font-bold underline ml-2">İndi Başla</Link>
+            </AlertDescription>
+          </Alert>
+        )}
         <div className={cn("text-center max-w-3xl mx-auto", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(`${t.title}. ${t.subtitle}`)}>
           <h1 className="text-4xl font-extrabold tracking-tight lg:text-6xl text-primary">
             {t.title}
@@ -284,5 +297,3 @@ export default function HomePage() {
     </>
   );
 }
-
-    
