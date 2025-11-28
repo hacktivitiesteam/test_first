@@ -137,7 +137,7 @@ export default function RouteDetailPage() {
             title: 'Giriş Tələb Olunur',
             description: t.loginPrompt,
         });
-        router.push('/login');
+        router.push(`/login?redirect_url=${window.location.pathname}`);
     } else {
         action();
     }
@@ -294,5 +294,3 @@ export default function RouteDetailPage() {
     </>
   );
 }
-
-    

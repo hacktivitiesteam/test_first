@@ -107,7 +107,7 @@ export default function ChatAssistant() {
             description: translations[lang].loginPrompt,
         });
         setIsOpen(false);
-        router.push('/login');
+        router.push(`/login?redirect_url=${window.location.pathname}`);
         return;
     }
 
@@ -158,7 +158,7 @@ export default function ChatAssistant() {
             title: "Giriş Tələb Olunur",
             description: translations[lang].loginPrompt,
         });
-        router.push('/login');
+        router.push(`/login?redirect_url=${window.location.pathname}`);
         return;
     }
 
@@ -240,5 +240,3 @@ export default function ChatAssistant() {
     </>
   );
 }
-
-    

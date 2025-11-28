@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useRouter, redirect } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ const formSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const { user, login: loginUser, isLoading } = useUser();
   const firestore = useFirestore();
@@ -37,12 +38,15 @@ export default function LoginPage() {
     },
   });
 
+  const redirectUrl = searchParams.get('redirect_url') || '/home';
+
   if (isLoading) {
     return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
   
   if (user) {
-    redirect('/home');
+    router.replace(redirectUrl);
+    return null;
   }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -54,9 +58,9 @@ export default function LoginPage() {
         loginUser(foundUser);
         toast({
           title: 'Giriş uğurludur',
-          description: 'Ana səhifəyə yönləndirilirsiniz...',
+          description: 'Yönləndirilirsiniz...',
         });
-        router.push('/home');
+        router.replace(redirectUrl);
       } else {
         toast({
           variant: 'destructive',
@@ -126,5 +130,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    
