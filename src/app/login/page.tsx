@@ -81,6 +81,7 @@ export default function LoginPage() {
   const { user, login: loginUser, isLoading } = useUser();
   const firestore = useFirestore();
   const [lang, setLang] = useState<Lang>('az');
+  const redirectUrl = searchParams.get('redirect_url') || '/home';
 
   useEffect(() => {
     const savedLang = localStorage.getItem('app-lang') as Lang | null;
@@ -99,6 +100,13 @@ export default function LoginPage() {
         window.removeEventListener('app-lang-change', handleStorageChange);
     };
   }, [lang]);
+  
+  useEffect(() => {
+    if (user) {
+      router.replace(redirectUrl);
+    }
+  }, [user, router, redirectUrl]);
+
 
   const handleSetLang = (newLang: Lang) => {
     setLang(newLang);
@@ -118,15 +126,8 @@ export default function LoginPage() {
     },
   });
 
-  const redirectUrl = searchParams.get('redirect_url') || '/home';
-
-  if (isLoading) {
+  if (isLoading || user) {
     return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
-  }
-  
-  if (user) {
-    router.replace(redirectUrl);
-    return null;
   }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -140,7 +141,7 @@ export default function LoginPage() {
           title: t.loginSuccessTitle,
           description: t.loginSuccessDesc,
         });
-        router.replace(redirectUrl);
+        // The useEffect will handle the redirection now
       } else {
         toast({
           variant: 'destructive',
