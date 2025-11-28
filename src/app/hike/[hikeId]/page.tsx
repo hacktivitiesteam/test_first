@@ -142,7 +142,7 @@ export default function HikeTrackingPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="aspect-video w-full overflow-hidden rounded-lg border">
-                {session ? (
+                {session && mapUrl ? (
                      <iframe
                         width="100%"
                         height="100%"
