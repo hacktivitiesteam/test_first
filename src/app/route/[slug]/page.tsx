@@ -233,7 +233,6 @@ function useRouteReviews(firestore: Firestore | null, routeSlug: string | null) 
     const unsubscribe = onSnapshot(reviewsQuery, (snapshot) => {
       const fetchedReviews = snapshot.docs.map(doc => {
           const data = doc.data();
-          // Convert Firestore Timestamp to JS Date object
           const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
           return {
               id: doc.id,
@@ -285,7 +284,7 @@ function ReviewsList({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
                              <div>
                                 <p className="font-semibold">{review.userName}</p>
                                 <p className="text-xs text-muted-foreground">
-                                    {review.createdAt ? formatDistanceToNow(review.createdAt, { addSuffix: true, locale: az }) : ''}
+                                    {review.createdAt ? formatDistanceToNow(new Date(review.createdAt), { addSuffix: true, locale: az }) : ''}
                                 </p>
                              </div>
                             {user && user.id === review.userId && (
