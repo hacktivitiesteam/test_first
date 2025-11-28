@@ -88,3 +88,4 @@ Tətbiq aşağıdakı məlumatları `Firestore` verilənlər bazasında saxlayı
 - **Dizayn:** Təbiətdən ilhamlanmış rəng palitrası (tünd yaşıl, mavi, qəhvəyi), minimalist və funksional interfeys.
 # test_first
 # test_first
+# test_first
