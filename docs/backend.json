@@ -54,20 +54,20 @@
       },
       "required": ["id", "slug", "name", "description", "imageUrl", "distance", "elevationGain", "duration", "difficulty", "region", "mapUrl"]
     },
-    "Feedback": {
+    "RouteReview": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Feedback",
+      "title": "RouteReview",
       "type": "object",
-      "description": "Represents user feedback or contact messages.",
+      "description": "Represents a user's review and rating for a mountain route.",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "surname": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "message": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "routeSlug": { "type": "string", "description": "The slug of the reviewed route." },
+        "userId": { "type": "string", "description": "The ID of the user who wrote the review." },
+        "userName": { "type": "string", "description": "The name of the user who wrote the review." },
+        "rating": { "type": "number", "description": "The rating given by the user (1-5)." },
+        "comment": { "type": "string", "description": "The user's comment." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the review was created." }
       },
-      "required": ["id", "name", "surname", "email", "message", "createdAt"]
+      "required": ["routeSlug", "userId", "userName", "rating", "comment", "createdAt"]
     },
     "HikeSession": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -108,12 +108,12 @@
         }
       },
       {
-        "path": "/feedback/{feedbackId}",
+        "path": "/reviews/{reviewId}",
         "definition": {
-          "entityName": "Feedback",
-          "schema": { "$ref": "#/backend/entities/Feedback" },
-          "description": "Stores feedback messages submitted by users. Write-only for users, readable by admins.",
-          "params": [{ "name": "feedbackId", "description": "The unique ID of the feedback document." }]
+          "entityName": "RouteReview",
+          "schema": { "$ref": "#/backend/entities/RouteReview" },
+          "description": "Stores user reviews for mountain routes. Publicly readable, writable by authenticated users.",
+          "params": [{ "name": "reviewId", "description": "The unique ID for the review." }]
         }
       },
       {

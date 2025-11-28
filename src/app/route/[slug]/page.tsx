@@ -1,22 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getMountainRouteBySlug, createHikeSession } from '@/lib/firebase-actions';
-import type { MountainRoute } from '@/lib/definitions';
-import { useFirestore } from '@/firebase';
+import { getMountainRouteBySlug, createHikeSession, addRouteReview, deleteRouteReview } from '@/lib/firebase-actions';
+import type { MountainRoute, RouteReview } from '@/lib/definitions';
+import { useFirestore, useMemoFirebase } from '@/firebase';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Clock, Mountain, MapPin, TrendingUp, Shield, Layers, Calendar, Droplet, Bus, Building, AlertTriangle, PlayCircle, Info, Loader2 } from 'lucide-react';
+import { ArrowLeft, Clock, Mountain, MapPin, TrendingUp, Shield, Layers, Calendar, Droplet, Bus, Building, AlertTriangle, PlayCircle, Info, Loader2, Star, MessageSquare, Send, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useReadingMode } from '@/components/app/reading-mode-provider';
 import { useUser } from '@/context/user-provider';
+import { collection, query, where, orderBy, onSnapshot, Firestore } from 'firebase/firestore';
+import { Textarea } from '@/components/ui/textarea';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { formatDistanceToNow } from 'date-fns';
+import { az } from 'date-fns/locale';
 
 const difficultyColors = {
   easy: 'bg-green-500',
@@ -53,6 +58,15 @@ const translations = {
     loginPrompt: 'Bu funksiyanı istifadə etmək üçün daxil olmalısınız.',
     locationError: 'Məkan icazəsi alınmadı. Bu funksiya üçün məkan icazəsi vacibdir.',
     hikeStartError: 'Yürüşü başlatmaq mümkün olmadı.',
+    reviews: 'Rəylər və Qiymətləndirmə',
+    yourRating: 'Sizin Reytinqunuz',
+    yourComment: 'Rəyiniz',
+    addReview: 'Rəy Bildir',
+    loginToReview: 'Rəy bildirmək üçün daxil olun.',
+    noReviews: 'Hələ heç bir rəy bildirilməyib. İlk rəyi siz yazın!',
+    reviewSuccess: 'Rəyiniz uğurla əlavə olundu.',
+    reviewError: 'Rəy əlavə edilərkən xəta baş verdi.',
+    deleteReviewError: 'Rəyi silmək mümkün olmadı.',
   },
   en: {
     back: 'Back to All Routes',
@@ -79,6 +93,15 @@ const translations = {
     loginPrompt: 'You must be logged in to use this feature.',
     locationError: 'Location permission was not granted. Location access is required for this feature.',
     hikeStartError: 'Failed to start the hike.',
+    reviews: 'Reviews & Ratings',
+    yourRating: 'Your Rating',
+    yourComment: 'Your Comment',
+    addReview: 'Submit Review',
+    loginToReview: 'Log in to leave a review.',
+    noReviews: 'No reviews yet. Be the first to write one!',
+    reviewSuccess: 'Your review has been submitted successfully.',
+    reviewError: 'There was an error submitting your review.',
+    deleteReviewError: 'Failed to delete the review.',
   },
   ru: {
     back: 'Назад ко всем маршрутам',
@@ -90,6 +113,7 @@ const translations = {
     elevation: 'Набор высоты',
     duration: 'Продолжительность',
     difficulty: 'Сложность',
+    region: 'Регион',
     logistics: 'Логистика и информация',
     bestSeason: 'Лучший сезон',
     waterSources: 'Источники воды',
@@ -104,8 +128,178 @@ const translations = {
     loginPrompt: 'Вы должны быть авторизованы, чтобы использовать эту функцию.',
     locationError: 'Разрешение на доступ к местоположению не было получено. Для этой функции требуется доступ к местоположению.',
     hikeStartError: 'Не удалось начать поход.',
+    reviews: 'Отзывы и оценки',
+    yourRating: 'Ваш рейтинг',
+    yourComment: 'Ваш комментарий',
+    addReview: 'Отправить отзыв',
+    loginToReview: 'Войдите, чтобы оставить отзыв.',
+    noReviews: 'Отзывов пока нет. Будьте первым!',
+    reviewSuccess: 'Ваш отзыв успешно отправлен.',
+    reviewError: 'Произошла ошибка при отправке отзыва.',
+    deleteReviewError: 'Не удалось удалить отзыв.',
   }
 };
+
+function ReviewForm({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
+    const { user } = useUser();
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const router = useRouter();
+    const [rating, setRating] = useState(0);
+    const [hoverRating, setHoverRating] = useState(0);
+    const [comment, setComment] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    
+    const t = translations[lang];
+
+    const handleSubmit = async () => {
+        if (!user || !firestore) return;
+        if (rating === 0 || !comment.trim()) {
+            toast({ variant: 'destructive', title: 'Xəta', description: 'Zəhmət olmasa, reytinq verin və rəyinizi yazın.' });
+            return;
+        }
+        setIsSubmitting(true);
+        try {
+            await addRouteReview(firestore, {
+                routeSlug,
+                userId: user.id,
+                userName: `${user.name} ${user.surname}`,
+                rating,
+                comment,
+            });
+            toast({ title: t.reviewSuccess });
+            setComment('');
+            setRating(0);
+        } catch (error) {
+            toast({ variant: 'destructive', title: t.reviewError });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+    
+    if (!user) {
+        return (
+            <div className="text-center p-4 bg-muted rounded-lg">
+                <p className="mb-2">{t.loginToReview}</p>
+                <Button onClick={() => router.push(`/login?redirect_url=/route/${routeSlug}`)}>Daxil Ol</Button>
+            </div>
+        )
+    }
+
+    return (
+        <div className="space-y-4">
+             <div>
+                <h4 className="font-semibold mb-2">{t.yourRating}</h4>
+                <div className="flex items-center">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                            key={star}
+                            className={cn('h-8 w-8 cursor-pointer', (hoverRating >= star || rating >= star) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300')}
+                            onMouseEnter={() => setHoverRating(star)}
+                            onMouseLeave={() => setHoverRating(0)}
+                            onClick={() => setRating(star)}
+                        />
+                    ))}
+                </div>
+            </div>
+            <div>
+                <h4 className="font-semibold mb-2">{t.yourComment}</h4>
+                <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="..." rows={4} />
+            </div>
+            <Button onClick={handleSubmit} disabled={isSubmitting}>
+                {isSubmitting ? <Loader2 className="mr-2 animate-spin"/> : <Send className="mr-2"/>}
+                {t.addReview}
+            </Button>
+        </div>
+    )
+}
+
+function useRouteReviews(firestore: Firestore | null, routeSlug: string | null) {
+  const [reviews, setReviews] = useState<RouteReview[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const reviewsQuery = useMemoFirebase(() => {
+    if (!firestore || !routeSlug) return null;
+    return query(collection(firestore, 'reviews'), where('routeSlug', '==', routeSlug), orderBy('createdAt', 'desc'));
+  }, [firestore, routeSlug]);
+
+  useEffect(() => {
+    if (!reviewsQuery) {
+        setLoading(false);
+        return;
+    };
+
+    setLoading(true);
+    const unsubscribe = onSnapshot(reviewsQuery, (snapshot) => {
+      const fetchedReviews = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+      } as RouteReview));
+      setReviews(fetchedReviews);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching reviews:", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [reviewsQuery]);
+
+  return { reviews, loading };
+}
+
+function ReviewsList({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
+    const firestore = useFirestore();
+    const { user } = useUser();
+    const { reviews, loading } = useRouteReviews(firestore, routeSlug);
+    const { toast } = useToast();
+    const t = translations[lang];
+
+    const handleDelete = async (reviewId: string) => {
+        if (!firestore) return;
+        try {
+            await deleteRouteReview(firestore, reviewId);
+        } catch (error) {
+            toast({ variant: 'destructive', title: t.deleteReviewError });
+        }
+    };
+
+    if (loading) return <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />;
+    if (reviews.length === 0) return <p className="text-muted-foreground text-center">{t.noReviews}</p>;
+
+    return (
+        <div className="space-y-6">
+            {reviews.map(review => (
+                <div key={review.id} className="flex gap-4">
+                    <Avatar>
+                        <AvatarFallback>{review.userName.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                        <div className="flex items-center justify-between">
+                             <div>
+                                <p className="font-semibold">{review.userName}</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {review.createdAt ? formatDistanceToNow(review.createdAt.toDate(), { addSuffix: true, locale: az }) : ''}
+                                </p>
+                             </div>
+                            {user && user.id === review.userId && (
+                                <Button variant="ghost" size="icon" onClick={() => handleDelete(review.id)}>
+                                    <Trash2 className="h-4 w-4 text-red-500" />
+                                </Button>
+                            )}
+                        </div>
+                         <div className="flex items-center my-1">
+                            {[1, 2, 3, 4, 5].map(star => (
+                                <Star key={star} className={cn('h-5 w-5', star <= review.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300')} />
+                            ))}
+                        </div>
+                        <p className="text-muted-foreground mt-2">{review.comment}</p>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 
 export default function RouteDetailPage() {
@@ -282,6 +476,17 @@ export default function RouteDetailPage() {
                     </CardHeader>
                     <CardContent className="prose prose-stone dark:prose-invert max-w-none text-muted-foreground">
                         <p className={cn(isReadingMode && 'cursor-pointer')} onMouseEnter={() => handleSpeak(routeDescription)}>{routeDescription}</p>
+                    </CardContent>
+                </Card>
+
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-2xl"><MessageSquare className="h-6 w-6"/> {t.reviews}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <ReviewForm routeSlug={slug} lang={lang} />
+                        <hr />
+                        <ReviewsList routeSlug={slug} lang={lang} />
                     </CardContent>
                 </Card>
             </div>

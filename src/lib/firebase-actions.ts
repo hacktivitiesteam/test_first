@@ -15,7 +15,7 @@ import {
   Firestore,
   GeoPoint,
 } from 'firebase/firestore';
-import type { MountainRoute, Feedback, User, HikeSession } from './definitions';
+import type { MountainRoute, User, HikeSession, RouteReview } from './definitions';
 import { slugify } from './utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -86,40 +86,6 @@ export async function deleteMountainRoute(db: Firestore, id: string): Promise<vo
         operation: 'delete'
     }))
   });
-}
-
-
-// --- Feedback Actions ---
-
-export async function addFeedback(db: Firestore, feedback: Omit<Feedback, 'id' | 'createdAt'>): Promise<void> {
-  const feedbackCol = collection(db, 'feedback');
-  addDoc(feedbackCol, {
-    ...feedback,
-    createdAt: serverTimestamp()
-  }).then(docRef => {
-    console.log("Feedback added with ID: ", docRef.id);
-  }).catch(error => {
-    console.error("Error adding feedback: ", error);
-    errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: feedbackCol.path,
-        operation: 'create',
-        requestResourceData: feedback
-    }))
-  });
-}
-
-export async function getFeedback(db: Firestore): Promise<Feedback[]> {
-    const feedbackCol = collection(db, 'feedback');
-    const q = query(feedbackCol, orderBy('createdAt', 'desc'));
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null,
-      } as Feedback;
-    });
 }
 
 // --- User Actions ---
@@ -229,4 +195,29 @@ export async function deleteHikeSession(db: Firestore, hikeId: string): Promise<
         throw error;
     }
 }
-    
+
+// --- Review Actions ---
+
+export async function addRouteReview(db: Firestore, review: Omit<RouteReview, 'id' | 'createdAt'>): Promise<void> {
+    const reviewCol = collection(db, 'reviews');
+    const newReview = { ...review, createdAt: serverTimestamp() };
+    await addDoc(reviewCol, newReview).catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: reviewCol.path,
+            operation: 'create',
+            requestResourceData: newReview
+        }));
+        throw error;
+    });
+}
+
+export async function deleteRouteReview(db: Firestore, reviewId: string): Promise<void> {
+    const reviewDoc = doc(db, 'reviews', reviewId);
+    await deleteDoc(reviewDoc).catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: reviewDoc.path,
+            operation: 'delete'
+        }));
+        throw error;
+    });
+}

@@ -19,12 +19,6 @@ service cloud.firestore {
       // For now, we keep it simple.
       allow write: if true; 
     }
-
-    // Feedback: Users can create, admins can read
-    match /feedback/{feedbackId} {
-      allow create: if true; // Anyone can submit feedback
-      allow read, list, update, delete: if false; // Should be restricted to admins
-    }
     
     // Users: For custom auth. Very restricted access.
     // In a real scenario, reads and writes would be handled by a backend function
@@ -41,6 +35,15 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update: if isSignedIn() && get(/databases/$(database)/documents/hikeSessions/$(hikeId)).data.userId == request.auth.uid;
       allow delete: if isSignedIn() && get(/databases/$(database)/documents/hikeSessions/$(hikeId)).data.userId == request.auth.uid;
+    }
+
+    // Reviews: Publicly readable. Signed-in users can create. Users can only delete their own reviews.
+    match /reviews/{reviewId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && get(/databases/$(database)/documents/reviews/$(reviewId)).data.userId == request.auth.uid;
     }
   }
 }

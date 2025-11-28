@@ -37,15 +37,6 @@ export type MountainRoute = {
 };
 
 
-export type Feedback = {
-  id: string;
-  name: string;
-  surname: string;
-  email: string;
-  message: string;
-  createdAt: any;
-};
-
 export const UserSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -66,6 +57,16 @@ export type HikeSession = {
   longitude: number;
 }
 
+export type RouteReview = {
+    id: string;
+    routeSlug: string;
+    userId: string;
+    userName: string;
+    rating: number;
+    comment: string;
+    createdAt: any;
+}
+
 
 export const TtsInputSchema = z.object({
   text: z.string().describe('The text to be converted to speech.'),
@@ -79,5 +80,3 @@ export const TtsOutputSchema = z.object({
 });
 
 export type TtsOutput = z.infer<typeof TtsOutputSchema>;
-
-    
