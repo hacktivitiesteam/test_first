@@ -214,13 +214,12 @@ function ReviewForm({ routeSlug, lang, onReviewAdded }: { routeSlug: string, lan
     )
 }
 
-function ReviewsList({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
+function ReviewsList({ routeSlug, lang, reviews, setReviews }: { routeSlug: string, lang: Lang, reviews: RouteReview[], setReviews: React.Dispatch<React.SetStateAction<RouteReview[]>> }) {
     const firestore = useFirestore();
     const { user } = useUser();
     const { toast } = useToast();
     const t = translations[lang];
 
-    const [reviews, setReviews] = useState<RouteReview[]>([]);
     const [loading, setLoading] = useState(true);
 
     const fetchReviews = useCallback(async () => {
@@ -235,7 +234,7 @@ function ReviewsList({ routeSlug, lang }: { routeSlug: string, lang: Lang }) {
         } finally {
             setLoading(false);
         }
-    }, [firestore, routeSlug, toast]);
+    }, [firestore, routeSlug, toast, setReviews]);
 
     useEffect(() => {
         fetchReviews();
@@ -298,12 +297,18 @@ export default function RouteDetailPage() {
   const [route, setRoute] = useState<MountainRoute | null>(null);
   const [loading, setLoading] = useState(true);
   const [isStartingHike, setIsStartingHike] = useState(false);
-  const [reviewsKey, setReviewsKey] = useState(Date.now());
+  const [reviews, setReviews] = useState<RouteReview[]>([]);
   const firestore = useFirestore();
   const { toast } = useToast();
   const [lang, setLang] = useState<Lang>('az');
   const { isReadingMode, speakText } = useReadingMode();
   const { user } = useUser();
+
+  const userHasReviewed = useMemo(() => {
+    if (!user) return false;
+    return reviews.some(review => review.userId === user.id);
+  }, [reviews, user]);
+
 
   useEffect(() => {
     const savedLang = localStorage.getItem('app-lang') as Lang | null;
@@ -385,7 +390,9 @@ export default function RouteDetailPage() {
   }
   
   const handleReviewAdded = () => {
-    setReviewsKey(Date.now()); // Re-mount the ReviewsList component
+    // Re-fetch reviews after a new one is added
+    if (!firestore || !slug) return;
+    getReviewsForRoute(firestore, slug).then(setReviews);
   };
 
   if (loading) {
@@ -478,9 +485,9 @@ export default function RouteDetailPage() {
                         <CardTitle className="flex items-center gap-2 text-2xl"><MessageSquare className="h-6 w-6"/> {t.reviews}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        <ReviewForm routeSlug={slug} lang={lang} onReviewAdded={handleReviewAdded} />
+                        {!userHasReviewed && <ReviewForm routeSlug={slug} lang={lang} onReviewAdded={handleReviewAdded} />}
                         <hr />
-                        <ReviewsList key={reviewsKey} routeSlug={slug} lang={lang} />
+                        <ReviewsList routeSlug={slug} lang={lang} reviews={reviews} setReviews={setReviews} />
                     </CardContent>
                 </Card>
             </div>
