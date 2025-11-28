@@ -114,7 +114,7 @@ export default function HikeTrackingPage() {
   };
   
   const mapUrl = session 
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${session.longitude-0.005},${session.latitude-0.005},${session.longitude+0.005},${session.latitude+0.005}&layer=mapnik&marker=${session.latitude},${session.longitude}`
+    ? `https://www.openstreetmap.org/export/embed.html?layer=mapnik&marker=${session.latitude},${session.longitude}`
     : '';
 
 
