@@ -356,6 +356,7 @@ export default function RouteDetailPage() {
     
             const avgDurationHours = parseDuration(route.duration);
             const now = new Date();
+            // Set a generous 24-hour safety timeout in addition to the average duration
             const safetyTimeout = new Date(now.getTime() + (avgDurationHours + 24) * 60 * 60 * 1000);
             
             // We pass null for coordinates initially. The hike page will handle location fetching.
