@@ -34,6 +34,7 @@ const translations = {
         nameLabel: 'Ad',
         surnameLabel: 'Soyad',
         emailLabel: 'Email',
+        emergencyContactEmailLabel: "Təcili Əlaqə E-poçtu",
         optionalFieldsTitle: 'Daha yaxşı xidmət üçün aşağıdakı məlumatları doldurmağınızı xahiş edirik (könüllü).',
         genderLabel: 'Cins',
         genderMale: 'Kişi',
@@ -61,6 +62,7 @@ const translations = {
             name: 'Ad ən azı 2 hərf olmalıdır.',
             surname: 'Soyad ən azı 2 hərf olmalıdır.',
             email: 'Düzgün email daxil edin.',
+            emergencyContactEmail: 'Düzgün təcili əlaqə e-poçtu daxil edin.',
             age: 'Yaş müsbət rəqəm olmalıdır',
             trips: 'Say mənfi ola bilməz',
             budget: 'Büdcə mənfi ola bilməz'
@@ -77,6 +79,7 @@ const translations = {
         nameLabel: 'Name',
         surnameLabel: 'Surname',
         emailLabel: 'Email',
+        emergencyContactEmailLabel: "Emergency Contact Email",
         optionalFieldsTitle: 'Please fill in the following information for a better service (optional).',
         genderLabel: 'Gender',
         genderMale: 'Male',
@@ -104,6 +107,7 @@ const translations = {
             name: 'Name must be at least 2 characters.',
             surname: 'Surname must be at least 2 characters.',
             email: 'Please enter a valid email.',
+            emergencyContactEmail: 'Please enter a valid emergency contact email.',
             age: 'Age must be a positive number',
             trips: 'Count cannot be negative',
             budget: 'Budget cannot be negative'
@@ -120,6 +124,7 @@ const translations = {
         nameLabel: 'Имя',
         surnameLabel: 'Фамилия',
         emailLabel: 'Электронная почта',
+        emergencyContactEmailLabel: "Email для экстренной связи",
         optionalFieldsTitle: 'Пожалуйста, заполните следующую информацию для лучшего обслуживания (необязательно).',
         genderLabel: 'Пол',
         genderMale: 'Мужской',
@@ -147,6 +152,7 @@ const translations = {
             name: 'Имя должно содержать не менее 2 букв.',
             surname: 'Фамилия должна содержать не менее 2 букв.',
             email: 'Введите действительный email.',
+            emergencyContactEmail: 'Введите действительный email для экстренной связи.',
             age: 'Возраст должен быть положительным числом',
             trips: 'Количество не может быть отрицательным',
             budget: 'Бюджет не может быть отрицательным'
@@ -159,6 +165,7 @@ const createFormSchema = (lang: Lang) => z.object({
   name: z.string().min(2, translations[lang].validation.name),
   surname: z.string().min(2, translations[lang].validation.surname),
   email: z.string().email(translations[lang].validation.email),
+  emergencyContactEmail: z.string().email(translations[lang].validation.emergencyContactEmail).optional().or(z.literal('')),
   gender: z.enum(['male', 'female', 'other']).optional(),
   age: z.coerce.number().positive(translations[lang].validation.age).optional().or(z.literal('')),
   family: z.enum(['0', '1', '2+']).optional(),
@@ -212,6 +219,7 @@ export default function SignupPage() {
       name: '',
       surname: '',
       email: '',
+      emergencyContactEmail: '',
       gender: undefined,
       age: undefined,
       family: undefined,
@@ -333,10 +341,23 @@ export default function SignupPage() {
                             control={form.control}
                             name="email"
                             render={({ field }) => (
-                            <FormItem className="md:col-span-2">
+                            <FormItem>
                                 <FormLabel>{t.emailLabel} <span className="text-red-500">*</span></FormLabel>
                                 <FormControl>
                                 <Input type="email" placeholder="email@example.com" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="emergencyContactEmail"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>{t.emergencyContactEmailLabel}</FormLabel>
+                                <FormControl>
+                                <Input type="email" placeholder="emergency@example.com" {...field} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>

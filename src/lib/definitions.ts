@@ -42,6 +42,7 @@ export const UserSchema = z.object({
   name: z.string(),
   surname: z.string(),
   email: z.string().email(),
+  emergencyContactEmail: z.string().email().optional().or(z.literal('')),
   login: z.string(),
   password: z.string(),
   gender: z.enum(['male', 'female', 'other']).optional(),
@@ -63,6 +64,7 @@ export type HikeSession = {
   userId: string;
   routeSlug: string;
   startTime: any;
+  estimatedEndTime: any;
   latitude: number;
   longitude: number;
 }

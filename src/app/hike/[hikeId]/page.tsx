@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Share2, Compass, Link as LinkIcon, Check, XCircle, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { deleteHikeSession } from '@/lib/firebase-actions';
 
 export default function HikeTrackingPage() {
   const params = useParams();
@@ -111,9 +112,9 @@ export default function HikeTrackingPage() {
   };
 
   const handleEndHike = async () => {
-    if (hikeDocRef) {
+    if (hikeDocRef && firestore) {
       try {
-        await deleteDoc(hikeDocRef);
+        await deleteHikeSession(firestore, hikeDocRef.id);
         toast({ title: 'Yürüş Bitdi', description: 'Yürüş sessiyanız uğurla dayandırıldı.' });
         router.push('/home');
       } catch (error) {

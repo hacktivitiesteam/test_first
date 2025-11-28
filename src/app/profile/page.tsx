@@ -17,6 +17,7 @@ import { updateUser } from '@/lib/firebase-actions';
 import { useEffect } from 'react';
 
 const profileFormSchema = z.object({
+  emergencyContactEmail: z.string().email({ message: "Düzgün e-poçt daxil edin"}).optional().or(z.literal('')),
   gender: z.enum(['male', 'female', 'other'], { required_error: 'Cins seçin' }),
   age: z.coerce.number().min(1, 'Yaş daxil edin').max(120),
   family: z.enum(['0', '1', '2+'], { required_error: 'Ailə vəziyyəti seçin' }),
@@ -46,6 +47,7 @@ export default function ProfilePage() {
       favorite_destination: user?.favorite_destination || '',
       vacation_type: user?.vacation_type || '',
       travel_interest: user?.travel_interest || 5,
+      emergencyContactEmail: user?.emergencyContactEmail || '',
     },
   });
   
@@ -61,6 +63,7 @@ export default function ProfilePage() {
             favorite_destination: user.favorite_destination || '',
             vacation_type: user.vacation_type || '',
             travel_interest: user.travel_interest || 5,
+            emergencyContactEmail: user.emergencyContactEmail || '',
         })
     }
   }, [user, form]);
@@ -102,6 +105,17 @@ export default function ProfilePage() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <FormField
+                  control={form.control}
+                  name="emergencyContactEmail"
+                  render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel>Təcili Əlaqə E-poçtu</FormLabel>
+                      <FormControl><Input type="email" placeholder="emergency@example.com" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="gender"

@@ -246,12 +246,13 @@ export async function updateUser(db: Firestore, userId: string, data: Partial<Us
 
 
 // --- Hike Session Actions ---
-export async function createHikeSession(db: Firestore, userId: string, routeSlug: string, coords: { latitude: number; longitude: number }): Promise<string> {
+export async function createHikeSession(db: Firestore, userId: string, routeSlug: string, coords: { latitude: number; longitude: number }, estimatedEndTime: Date): Promise<string> {
     const hikeCol = collection(db, 'hikeSessions');
     const newSessionData: Omit<HikeSession, 'id'> = {
         userId,
         routeSlug,
         startTime: serverTimestamp(),
+        estimatedEndTime,
         latitude: coords.latitude,
         longitude: coords.longitude
     };
@@ -288,6 +289,10 @@ export async function updateHikeLocation(db: Firestore, hikeId: string, coords: 
 
 export async function deleteHikeSession(db: Firestore, hikeId: string): Promise<void> {
     const hikeDoc = doc(db, 'hikeSessions', hikeId);
+    // In a real app, before deleting, you'd fetch the session to get user info
+    // and send a "safe" confirmation email to the emergency contact.
+    console.log(`SIMULATION: Sending 'Hike Completed' email for session ${hikeId}.`);
+
     try {
         await deleteDoc(hikeDoc);
     } catch (error) {

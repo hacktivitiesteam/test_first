@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getMountainRouteBySlug, createHikeSession, addRouteReview, deleteRouteReview, getReviewsForRoute } from '@/lib/firebase-actions';
+import { getMountainRouteBySlug, createHikeSession, addRouteReview, deleteRouteReview, getReviewsForRoute, deleteHikeSession } from '@/lib/firebase-actions';
 import type { MountainRoute, RouteReview } from '@/lib/definitions';
 import { useFirestore } from '@/firebase';
 import AppHeader from '@/components/app/app-header';
@@ -329,7 +329,15 @@ export default function RouteDetailPage() {
 
   const t = translations[lang];
 
-  const handleStartHike = async () => {
+    const parseDuration = (duration: string): number => {
+        const matches = duration.match(/(\d+)/g);
+        if (!matches) return 4; // Default to 4 hours if parsing fails
+        const hours = matches.map(Number);
+        const avgHours = hours.reduce((a, b) => a + b, 0) / hours.length;
+        return avgHours;
+    };
+
+    const handleStartHike = async () => {
     if (!user) {
         toast({
             variant: 'destructive',
@@ -339,23 +347,31 @@ export default function RouteDetailPage() {
         router.push(`/login?redirect_url=${window.location.pathname}`);
         return;
     }
+    if (!route) return;
 
     setIsStartingHike(true);
 
-    // For development on non-HTTPS, we can't get real location.
-    // So we'll simulate it with a fixed, reliable on-land coordinate in Baku.
     const simulateLocation = () => {
-      return {
-        latitude: 40.3703, // Fountain Square, Baku
-        longitude: 49.8402,
-      };
+        // Fixed, reliable on-land coordinate in Baku to avoid "Null Island"
+        return {
+            latitude: 40.3703,
+            longitude: 49.8402,
+        };
     };
 
     const coords = simulateLocation();
 
     try {
         if (!firestore) throw new Error('Firestore not available');
-        const hikeId = await createHikeSession(firestore, user.id, slug, coords);
+
+        const avgDurationHours = parseDuration(route.duration);
+        const now = new Date();
+        const estimatedEndTime = new Date(now.getTime() + avgDurationHours * 60 * 60 * 1000);
+        
+        // Add a 24-hour buffer for the timeout alert
+        const safetyTimeout = new Date(estimatedEndTime.getTime() + 24 * 60 * 60 * 1000);
+
+        const hikeId = await createHikeSession(firestore, user.id, slug, coords, safetyTimeout);
         router.push(`/hike/${hikeId}`);
     } catch (error) {
          toast({ variant: 'destructive', title: t.hikeStartError, description: (error as Error).message });

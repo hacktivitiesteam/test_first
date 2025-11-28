@@ -23,6 +23,11 @@
           "description": "The user's email address.",
           "format": "email"
         },
+        "emergencyContactEmail": {
+            "type": "string",
+            "description": "An optional email address for emergency notifications.",
+            "format": "email"
+        },
         "login": {
           "type": "string",
           "description": "The user's unique login username."
@@ -120,10 +125,11 @@
         "userId": { "type": "string", "description": "The ID of the user who started the hike." },
         "routeSlug": { "type": "string", "description": "The slug of the mountain route being hiked." },
         "startTime": { "type": "string", "format": "date-time", "description": "The time the hike started." },
+        "estimatedEndTime": { "type": "string", "format": "date-time", "description": "The estimated time the hike should end, used for timeout alerts." },
         "latitude": { "type": "number", "description": "The user's last known latitude." },
         "longitude": { "type": "number", "description": "The user's last known longitude." }
       },
-      "required": ["userId", "routeSlug", "startTime", "latitude", "longitude"]
+      "required": ["userId", "routeSlug", "startTime", "latitude", "longitude", "estimatedEndTime"]
     },
      "Feedback": {
       "$schema": "http://json-schema.org/draft-07/schema#",
