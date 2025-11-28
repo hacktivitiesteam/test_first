@@ -14,7 +14,7 @@ import {
   serverTimestamp,
   Firestore,
 } from 'firebase/firestore';
-import type { MountainRoute, Reservation, Feedback } from './definitions';
+import type { MountainRoute, Feedback } from './definitions';
 import { slugify } from './utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -87,38 +87,6 @@ export async function deleteMountainRoute(db: Firestore, id: string): Promise<vo
   });
 }
 
-// --- Reservation Actions (Kept for now, might be repurposed or removed) ---
-
-export async function addReservation(db: Firestore, reservation: Omit<Reservation, 'id' | 'createdAt'>): Promise<void> {
-  const reservationsCol = collection(db, 'reservations');
-  addDoc(reservationsCol, {
-    ...reservation,
-    createdAt: serverTimestamp()
-  }).then(docRef => {
-    console.log("Reservation added with ID: ", docRef.id);
-  }).catch(error => {
-    console.error("Error adding reservation: ", error);
-    errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: reservationsCol.path,
-        operation: 'create',
-        requestResourceData: reservation
-    }))
-  });
-}
-
-export async function getReservations(db: Firestore): Promise<Reservation[]> {
-    const reservationsCol = collection(db, 'reservations');
-    const q = query(reservationsCol, orderBy('createdAt', 'desc'));
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null,
-      } as Reservation;
-    });
-}
 
 // --- Feedback Actions ---
 

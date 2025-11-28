@@ -37,20 +37,6 @@ export type MountainRoute = {
 };
 
 
-export type Reservation = {
-  id: string;
-  itemId: string;
-  itemName: string;
-  countrySlug?: string;
-  userName: string;
-  email: string;
-  date: string;
-  time: string;
-  guests: number;
-  specialRequests?: string;
-  createdAt: any;
-};
-
 export type Feedback = {
   id: string;
   name: string;
