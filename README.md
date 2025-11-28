@@ -86,3 +86,4 @@ Tətbiq aşağıdakı məlumatları `Firestore` verilənlər bazasında saxlayı
 - **Backend və Verilənlər Bazası:** Firebase (Firestore, Authentication)
 - **Generative AI:** Google Genkit (`gemini-2.5-flash` modeli)
 - **Dizayn:** Təbiətdən ilhamlanmış rəng palitrası (tünd yaşıl, mavi, qəhvəyi), minimalist və funksional interfeys.
+# test_first
