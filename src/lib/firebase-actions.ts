@@ -168,10 +168,13 @@ const generateRandomString = (length: number) => {
   return result;
 };
 
-export async function createUser(db: Firestore, userData: Omit<User, 'id' | 'login' | 'password'>): Promise<{ login: string; pass: string }> {
+export async function createUser(db: Firestore, userData: Partial<Omit<User, 'id' | 'login' | 'password'>>): Promise<{ login: string; pass: string }> {
+  if (!userData.name || !userData.surname || !userData.email) {
+    throw new Error('Ad, Soyad və Email məcburi sahələrdir.');
+  }
+  
   const usersCol = collection(db, 'users');
   
-  // Check for existing user with the same email
   const emailQuery = query(usersCol, where("email", "==", userData.email));
   const emailQuerySnapshot = await getDocs(emailQuery);
   if (!emailQuerySnapshot.empty) {
@@ -182,16 +185,25 @@ export async function createUser(db: Firestore, userData: Omit<User, 'id' | 'log
   const pass = generateRandomString(8);
 
   const newUser: Omit<User, 'id'> = {
-    ...userData,
+    name: userData.name,
+    surname: userData.surname,
+    email: userData.email,
     login,
     password: pass, // In a real app, this should be hashed!
+    profileComplete: false,
+    ...userData,
   };
+  
+   const finalUserData = Object.fromEntries(
+        Object.entries(newUser).filter(([_, v]) => v !== '' && v !== undefined && v !== null)
+    );
 
-  await addDoc(usersCol, newUser).catch(error => {
+
+  await addDoc(usersCol, finalUserData).catch(error => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: usersCol.path,
         operation: 'create',
-        requestResourceData: newUser,
+        requestResourceData: finalUserData,
     }));
     throw error;
   });
@@ -214,12 +226,16 @@ export async function getUserByLogin(db: Firestore, login: string): Promise<User
 
 export async function updateUser(db: Firestore, userId: string, data: Partial<User>): Promise<User> {
     const userDocRef = doc(db, 'users', userId);
-    const updateData = { ...data, profileComplete: true };
-    await updateDoc(userDocRef, updateData).catch(error => {
+    
+    const updateData = Object.fromEntries(
+        Object.entries(data).filter(([_, v]) => v !== '' && v !== undefined && v !== null)
+    );
+
+    await updateDoc(userDocRef, { ...updateData, profileComplete: true }).catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: userDocRef.path,
             operation: 'update',
-            requestResourceData: updateData,
+            requestResourceData: { ...updateData, profileComplete: true },
         }));
         throw error;
     });

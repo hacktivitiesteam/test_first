@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Rocket, MessageSquareQuote, Star } from 'lucide-react';
+import { Home, Rocket, MessageSquareQuote, Star, Users } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { LogoutButton } from '@/components/app/logout-button';
 
 const links = [
   { name: 'İdarə Paneli', href: '/admin', icon: Home },
+  { name: 'İstifadəçilər', href: '/admin/users', icon: Users },
   { name: 'Müraciətlər', href: '/admin/feedback', icon: MessageSquareQuote },
   { name: 'Rəylər', href: '/admin/reviews', icon: Star },
 ];
