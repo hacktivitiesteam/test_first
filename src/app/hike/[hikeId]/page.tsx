@@ -27,6 +27,7 @@ export default function HikeTrackingPage() {
   const [loading, setLoading] = useState(true);
   const [isCopied, setIsCopied] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [isEndingHike, setIsEndingHike] = useState(false);
 
 
   const watchId = useRef<number | null>(null);
@@ -47,8 +48,8 @@ export default function HikeTrackingPage() {
         setSession({ id: docSnap.id, ...docSnap.data() } as HikeSession);
       } else {
         setSession(null);
-        toast({ variant: 'destructive', title: 'Yürüş bitib', description: 'Bu yürüş sessiyası dayandırılıb.' });
-        router.push('/home');
+        // Do not redirect here, as the user might have just ended the hike.
+        // The redirection will be handled in the `handleEndHike` function.
       }
       setLoading(false);
     }, (error) => {
@@ -58,7 +59,7 @@ export default function HikeTrackingPage() {
     });
 
     return () => unsubscribe();
-  }, [hikeDocRef, router, toast]);
+  }, [hikeDocRef, toast]);
 
   // Effect for tracking and updating user's location
   useEffect(() => {
@@ -113,12 +114,21 @@ export default function HikeTrackingPage() {
 
   const handleEndHike = async () => {
     if (hikeDocRef && firestore) {
+      setIsEndingHike(true);
       try {
-        await deleteHikeSession(firestore, hikeDocRef.id);
+        const { mailto } = await deleteHikeSession(firestore, hikeDocRef.id);
+        
         toast({ title: 'Yürüş Bitdi', description: 'Yürüş sessiyanız uğurla dayandırıldı.' });
+
+        if (mailto) {
+            window.location.href = mailto;
+        }
+
         router.push('/home');
+
       } catch (error) {
         toast({ variant: 'destructive', title: 'Xəta', description: 'Yürüşü dayandırmaq mümkün olmadı.' });
+        setIsEndingHike(false);
       }
     }
   };
@@ -136,6 +146,28 @@ export default function HikeTrackingPage() {
     );
   }
   
+  if (!session && !loading) {
+    return (
+        <>
+            <AppHeader />
+            <main className="container mx-auto flex min-h-[90vh] items-center justify-center p-4">
+                 <Card className="w-full max-w-lg text-center shadow-lg">
+                     <CardHeader>
+                        <Compass className="mx-auto h-12 w-12 text-primary" />
+                        <CardTitle>Yürüş Bitib</CardTitle>
+                        <CardDescription>Bu yürüş sessiyası artıq mövcud deyil.</CardDescription>
+                    </CardHeader>
+                    <CardFooter>
+                         <Button onClick={() => router.push('/home')} className="w-full">
+                            Ana Səhifəyə Qayıt
+                        </Button>
+                    </CardFooter>
+                 </Card>
+            </main>
+        </>
+    )
+  }
+
   const isOwner = user && session && user.id === session.userId;
 
   return (
@@ -196,8 +228,9 @@ export default function HikeTrackingPage() {
                 {isCopied ? 'Kopyalandı!' : 'Linki Paylaş'}
             </Button>
             {isOwner && (
-                 <Button onClick={handleEndHike} variant="destructive" className="w-full">
-                    <XCircle className="mr-2"/> Yürüşü Bitir
+                 <Button onClick={handleEndHike} variant="destructive" className="w-full" disabled={isEndingHike}>
+                    {isEndingHike ? <Loader2 className="mr-2 animate-spin"/> : <XCircle className="mr-2"/>}
+                    Yürüşü Bitir
                 </Button>
             )}
           </CardFooter>

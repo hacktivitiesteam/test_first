@@ -287,21 +287,47 @@ export async function updateHikeLocation(db: Firestore, hikeId: string, coords: 
     }
 }
 
-export async function deleteHikeSession(db: Firestore, hikeId: string): Promise<void> {
-    const hikeDoc = doc(db, 'hikeSessions', hikeId);
-    // In a real app, before deleting, you'd fetch the session to get user info
-    // and send a "safe" confirmation email to the emergency contact.
-    console.log(`SIMULATION: Sending 'Hike Completed' email for session ${hikeId}.`);
-
-    try {
-        await deleteDoc(hikeDoc);
-    } catch (error) {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: hikeDoc.path,
-            operation: 'delete',
-        }));
-        throw error;
+export async function deleteHikeSession(db: Firestore, hikeId: string): Promise<{ mailto?: string }> {
+  const hikeDocRef = doc(db, 'hikeSessions', hikeId);
+  
+  try {
+    const hikeDoc = await getDoc(hikeDocRef);
+    if (!hikeDoc.exists()) {
+      throw new Error("Yürüş sessiyası tapılmadı.");
     }
+    
+    const hikeData = hikeDoc.data() as HikeSession;
+    
+    const userQuery = query(collection(db, 'users'), where('id', '==', hikeData.userId));
+    const userSnapshot = await getDocs(userQuery);
+
+    let mailtoLink: string | undefined;
+
+    if (!userSnapshot.empty) {
+        const userDoc = userSnapshot.docs[0];
+        const userData = userDoc.data() as User;
+        
+        if (userData.emergencyContactEmail) {
+            const route = await getMountainRouteBySlug(db, hikeData.routeSlug);
+            const subject = encodeURIComponent(`Təhlükəsizlik Bildirişi: ${userData.name} yürüşü başa vurdu!`);
+            const body = encodeURIComponent(
+                `Salam,\n\n${userData.name} ${userData.surname} Zirvə Yoldaşı tətbiqi ilə başladığı "${route?.name || 'bir'}" marşrutunu təhlükəsiz şəkildə bitirdi.\n\nHörmətlə,\nZirvə Yoldaşı Komandası`
+            );
+            mailtoLink = `mailto:${userData.emergencyContactEmail}?subject=${subject}&body=${body}`;
+        }
+    }
+
+    await deleteDoc(hikeDocRef);
+    
+    return { mailto: mailtoLink };
+
+  } catch (error) {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: hikeDocRef.path,
+      operation: 'delete',
+    }));
+    throw error; // Re-throw the original error after emitting
+  }
 }
 
 // --- Review Actions ---
