@@ -22,7 +22,7 @@ import AppHeader from '@/components/app/app-header';
 import { format, isWithinInterval, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
 import { useFirestore } from '@/firebase';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 
@@ -44,7 +44,7 @@ const columns: ColumnDef<Feedback>[] = [
     header: 'Mesaj',
     cell: ({ row }) => {
       const message = row.getValue('message') as string;
-      return <div className="max-w-[300px] whitespace-pre-wrap truncate" title={message}>{message}</div>;
+      return <div className="max-w-xs whitespace-pre-wrap truncate" title={message}>{message}</div>;
     },
   },
   {
@@ -52,76 +52,67 @@ const columns: ColumnDef<Feedback>[] = [
     header: 'Göndərilmə Tarixi',
     cell: ({ row }) => {
       const date = row.getValue('createdAt');
-      return date ? format(new Date(date as string), 'dd/MM/yyyy HH:mm') : 'N/A';
+      try {
+        return date ? format(new Date(date as string), 'dd/MM/yyyy HH:mm') : 'N/A';
+      } catch (e) {
+        return 'Invalid Date';
+      }
     },
   },
 ];
 
 export default function FeedbackPage() {
-  const [allData, setAllData] = React.useState<Feedback[]>([]);
-  const [filteredData, setFilteredData] = React.useState<Feedback[]>([]);
+  const [data, setData] = React.useState<Feedback[]>([]);
   const [loading, setLoading] = React.useState(true);
   const { toast } = useToast();
   const [sorting, setSorting] = React.useState<SortingState>([{ id: 'createdAt', desc: true }]);
-  const [filter, setFilter] = React.useState('all');
+  const [dateFilter, setDateFilter] = React.useState('all');
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const firestore = useFirestore();
 
-  React.useEffect(() => {
+  const fetchData = React.useCallback(async () => {
     if(!firestore) return;
-    async function loadFeedback() {
-      setLoading(true);
-      try {
-        const feedbackData = await getFeedback(firestore);
-        setAllData(feedbackData);
-        setFilteredData(feedbackData); 
-      } catch (error) {
-        toast({
-          variant: 'destructive',
-          title: 'Xəta',
-          description: 'Müraciətləri yükləmək mümkün olmadı.',
-        });
-      } finally {
-        setLoading(false);
-      }
+    setLoading(true);
+    try {
+      const feedbackData = await getFeedback(firestore);
+      setData(feedbackData);
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Xəta',
+        description: 'Müraciətləri yükləmək mümkün olmadı.',
+      });
+    } finally {
+      setLoading(false);
     }
-    loadFeedback();
   }, [firestore, toast]);
   
   React.useEffect(() => {
-    let dateFilteredData = allData;
+    fetchData();
+  }, [fetchData]);
+
+  const filteredData = React.useMemo(() => {
+    let dateFilteredData = data;
     const now = new Date();
 
-    if (filter === 'today') {
+    if (dateFilter === 'today') {
       const interval = { start: startOfDay(now), end: endOfDay(now) };
-      dateFilteredData = allData.filter(r => isWithinInterval(new Date(r.createdAt), interval));
-    } else if (filter === 'this_week') {
+      dateFilteredData = data.filter(r => isWithinInterval(new Date(r.createdAt), interval));
+    } else if (dateFilter === 'this_week') {
       const interval = { start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfWeek(now, { weekStartsOn: 1 }) };
-      dateFilteredData = allData.filter(r => isWithinInterval(new Date(r.createdAt), interval));
-    } else if (filter === 'this_month') {
+      dateFilteredData = data.filter(r => isWithinInterval(new Date(r.createdAt), interval));
+    } else if (dateFilter === 'this_month') {
       const interval = { start: startOfMonth(now), end: endOfMonth(now) };
-      dateFilteredData = allData.filter(r => isWithinInterval(new Date(r.createdAt), interval));
-    } else if (filter === 'this_year') {
+      dateFilteredData = data.filter(r => isWithinInterval(new Date(r.createdAt), interval));
+    } else if (dateFilter === 'this_year') {
         const interval = { start: startOfYear(now), end: endOfYear(now) };
-        dateFilteredData = allData.filter(r => isWithinInterval(new Date(r.createdAt), interval));
+        dateFilteredData = data.filter(r => isWithinInterval(new Date(r.createdAt), interval));
     }
     
-    setFilteredData(dateFilteredData);
-  }, [filter, allData]);
-
-  const exportToCSV = () => {
-    const csv = Papa.unparse(table.getRowModel().rows.map(row => row.original));
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    const dateStr = format(new Date(), 'yyyy-MM-dd_HH-mm');
-    link.setAttribute('download', `Muracietler-${dateStr}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
+    return dateFilteredData;
+  }, [dateFilter, data]);
+  
   const table = useReactTable({
     data: filteredData,
     columns,
@@ -137,12 +128,23 @@ export default function FeedbackPage() {
     },
   });
 
-  const isFiltered = table.getState().columnFilters.length > 0;
-  
+  const exportToCSV = () => {
+    const csv = Papa.unparse(table.getRowModel().rows.map(row => row.original));
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    const dateStr = format(new Date(), 'yyyy-MM-dd_HH-mm');
+    link.setAttribute('download', `Muracietler-${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const renderContent = () => {
     if (loading) {
       return (
-        <div className="space-y-2">
+        <div className="space-y-4">
             <Skeleton className="h-96 w-full" />
             <div className="flex justify-end gap-2">
                 <Skeleton className="h-10 w-24" />
@@ -154,46 +156,53 @@ export default function FeedbackPage() {
     
     return (
         <>
-            <div className="rounded-md border">
+            <div className="rounded-md border bg-card">
                 <Table>
                 <TableHeader>
                     {table.getHeaderGroups().map((headerGroup) => (
                     <TableRow key={headerGroup.id}>
                         {headerGroup.headers.map((header) => (
                         <TableHead key={header.id}>
-                            {flexRender(header.column.columnDef.header, header.getContext())}
-                        </TableHead>
-                        ))}
-                    </TableRow>
-                    ))}
-                    <TableRow className="bg-muted/50 hover:bg-muted/50">
-                       {table.getHeaderGroups().map(headerGroup => (
-                         headerGroup.headers.map(header => (
-                            <TableCell key={`${header.id}-filter`} className="p-2">
-                                {header.column.getCanFilter() ? (
-                                    <Input
+                           <div
+                                {...{
+                                className: header.column.getCanSort()
+                                    ? 'cursor-pointer select-none flex items-center'
+                                    : '',
+                                onClick: header.column.getToggleSortingHandler(),
+                                }}
+                            >
+                                {flexRender(header.column.columnDef.header, header.getContext())}
+                                {{
+                                asc: ' 🔼',
+                                desc: ' 🔽',
+                                }[header.column.getIsSorted() as string] ?? null}
+                            </div>
+                           {header.column.getCanFilter() ? (
+                                <div className="mt-2">
+                                     <Input
                                         placeholder={`Axtar...`}
                                         value={(header.column.getFilterValue() as string) ?? ''}
                                         onChange={(event) =>
                                             header.column.setFilterValue(event.target.value)
                                         }
-                                        className="h-8"
+                                        className="h-8 max-w-sm"
                                     />
-                                ) : null}
-                            </TableCell>
-                         ))
-                       ))}
+                                </div>
+                            ) : null}
+                        </TableHead>
+                        ))}
                     </TableRow>
+                    ))}
                 </TableHeader>
                 <TableBody>
                     {table.getRowModel().rows?.length ? (
                     table.getRowModel().rows.map((row) => (
-                        <TableRow key={row.id}>
-                        {row.getVisibleCells().map((cell) => (
-                            <TableCell key={cell.id}>
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                            </TableCell>
-                        ))}
+                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                            {row.getVisibleCells().map((cell) => (
+                                <TableCell key={cell.id}>
+                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                </TableCell>
+                            ))}
                         </TableRow>
                     ))
                     ) : (
@@ -235,9 +244,9 @@ export default function FeedbackPage() {
         <div className="flex justify-between items-center mb-6">
             <h1 className="text-3xl font-bold">Bütün Müraciətlər</h1>
             <div className='flex items-center gap-4'>
-                <Select value={filter} onValueChange={setFilter}>
+                <Select value={dateFilter} onValueChange={setDateFilter}>
                     <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder="Filterlə" />
+                        <SelectValue placeholder="Tarixə görə filtrlə" />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">Hamısı</SelectItem>
@@ -247,14 +256,14 @@ export default function FeedbackPage() {
                         <SelectItem value="this_year">Bu il</SelectItem>
                     </SelectContent>
                 </Select>
-                 {isFiltered && (
+                 {table.getState().columnFilters.length > 0 && (
                   <Button variant="ghost" onClick={() => table.resetColumnFilters()}>
                     Filtrləri Təmizlə
                   </Button>
                 )}
                 <Button onClick={exportToCSV} disabled={table.getRowModel().rows.length === 0}>
                     <Download className="mr-2 h-4 w-4" />
-                    CSV olaraq xaric et
+                    CSV Yüklə
                 </Button>
             </div>
         </div>

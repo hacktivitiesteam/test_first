@@ -39,10 +39,11 @@ export async function getFeedback(db: Firestore): Promise<Feedback[]> {
     const feedbackSnapshot = await getDocs(query(feedbackCol, orderBy('createdAt', 'desc')));
     const feedbackList = feedbackSnapshot.docs.map(doc => {
         const data = doc.data();
-        return { 
+        const createdAt = data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date().toISOString();
+        return {
             id: doc.id,
-             ...data,
-             createdAt: data.createdAt?.toDate().toISOString() 
+            ...data,
+            createdAt,
         } as Feedback;
     });
     return feedbackList;
